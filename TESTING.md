@@ -12,6 +12,8 @@ $env:GRADLE_USER_HOME = Join-Path (Get-Location) '.gradle-user'
 Every build runs the Fabric Loader JUnit regression suite. It protects:
 
 - configuration JSON round trips, normalization and legacy migration;
+- transactional saves, recovery when the primary file is missing or corrupt, protection of newer
+  configurations, and non-destructive backup merges;
 - separation of the Global Library and world libraries, All Worlds synchronization and safe imports;
 - deep-copy isolation between editable drafts and saved configuration;
 - rejection of duplicate, empty, invalid and oversized configurations;
@@ -19,6 +21,11 @@ Every build runs the Fabric Loader JUnit regression suite. It protects:
 - the single-drop guard for doors, beds and other two-block structures;
 - stable, isolated world identifiers;
 - compilation, resources and production JAR creation.
+
+`runGameTest` exercises loot generation across eleven target tables on a Minecraft server and verifies
+that reloading after a reset restores the originals. `runClientGameTest` opens the editor and its main
+screens in the Minecraft client and checks cancellation, staging and the unsaved-changes dialog for
+complete imports. The native file picker can be checked during manual review.
 
 For a local client/server review, run `run-local-test.ps1`. It builds first, launches a dedicated
 development server on port `25566` with `online-mode=false`, then launches the client. Development

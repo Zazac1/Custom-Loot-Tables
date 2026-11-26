@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.2.5+26.2
+
+- Ported the Fabric 1.21.1 configuration safeguards to Minecraft 26.2. Saves use a verified temporary file, keep the previous configuration, and maintain a last-known-good recovery copy and a rotating history.
+- Restore a missing or unreadable configuration from a valid backup. Preserve files written in a newer configuration format and keep unrelated files in the backup folder.
+- Recover missing Global Library and world data from the editor while preserving existing tables and world names.
+- Confirm complete imports before staging them. Large local backups remain readable, and malformed or incompatible imports are rejected.
+- Fixed empty-entry validation, malformed exploration-map options, and the missing text and buttons in the unsaved-changes dialog.
+- Expanded automated coverage for configuration recovery, preserved loot behavior after reload, and the import confirmation in the Minecraft client.
+
+## 1.2.3+26.2
+
+- Complete Fabric port to Minecraft 26.2 with feature parity with the 1.21.1 release.
+- Updated registry, server, networking, rendering, texture, item-component, and development-test APIs for 26.2.
+- Preserved the full loot-table editor, bulk changes, condition catalogue, autocomplete, library, previews, and restoration behavior.
+- Fixed client item-stack creation before registry components are available and updated custom GUI rendering for the 26.2 rendering API.
+- Updated the integrated development server helpers and metadata for Minecraft 26.2 and Java 25.
+
+## 1.2.3+1.21.1
+
+- Made bulk exclusions persistent, visible as disabled ghosts, and individually reversible after saving or restarting.
+- Fixed reversed inclusion behavior, nested-table edits, Global Library state changes, and delete actions.
+- Added biome, dimension, complete-structure-area, tool-enchantment, attacker-enchantment, entity-on-fire, and editable raw JSON conditions.
+- Added mod-aware chat-style autocomplete for condition identifiers and tags.
+- Added explicit NOT, AND, and OR controls plus an action to ungroup AND/OR conditions.
+- Preserved original pool data when editing loaded tables and fixed restoration retaining stale customized content.
+- Updated drop quantities immediately while typing and unified condition-selection icons with the rest of the interface.
+- Fixed truncated condition JSON, early item-name caching, empty output icons, and disabled tables that could not be re-enabled.
+
+## 1.2.1+1.21.1
+
+- Fixed severe mouse-wheel lag in item, enchantment, loot-table, library, and world-selection lists.
+- Cached filtered catalogues so scrolling no longer rebuilds item stacks, translations, and sorted registries every frame or wheel step.
+- Prevented scroll actions from recreating complete screens and their widgets.
+- Reduced loot-preview and runtime-observation work performed on the client thread.
+
+## 1.2.0+1.21.1
+
+See the complete Modrinth-ready release notes in [`MODRINTH_RELEASE_1.2.0.md`](MODRINTH_RELEASE_1.2.0.md).
+
+### Highlights
+
+- Effective vanilla, mod, and datapack loot-table inspection with separate runtime observations.
+- Pool-aware editing with preserved rolls, bonus rolls, conditions, functions, and unsupported source data.
+- Weighted vanilla/modded enchantment controls, compatibility filtering, and complete enchantment disabling.
+- Pre-indexed bulk removal of items or enchantments with per-table inclusions and exclusions.
+- Scrollable condition editor, exploration-map settings, editable empty entries, and All Worlds library synchronization.
+- Custom Recipe-style interface rework, clearer tooltips, corrected scrolling, and safer final-result previews.
+
 ## 1.0.0+1.21.1
 
 - Première version Fabric pour Minecraft 1.21.1.

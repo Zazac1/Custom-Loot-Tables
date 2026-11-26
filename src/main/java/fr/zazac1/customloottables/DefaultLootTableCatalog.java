@@ -1,19 +1,20 @@
 package fr.zazac1.customloottables;
 
-import net.minecraft.loot.LootTables;
-import net.minecraft.registry.Registries;
-
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 
 /** Vanilla, registry-derived mod tables, and datapack tables merged into one catalogue. */
 public final class DefaultLootTableCatalog {
     public static List<String> collect(Collection<String> loadedIds) {
         LinkedHashSet<String> ids = new LinkedHashSet<>();
-        LootTables.getAll().forEach(key -> ids.add(key.getValue().toString()));
-        Registries.BLOCK.stream().forEach(block -> ids.add(block.getLootTableKey().getValue().toString()));
-        Registries.ENTITY_TYPE.stream().forEach(type -> ids.add(type.getLootTableId().getValue().toString()));
+        BuiltInLootTables.all().forEach(key -> ids.add(key.identifier().toString()));
+        BuiltInRegistries.BLOCK.stream().forEach(block ->
+                block.getLootTable().ifPresent(key -> ids.add(key.identifier().toString())));
+        BuiltInRegistries.ENTITY_TYPE.stream().forEach(type ->
+                type.getDefaultLootTable().ifPresent(key -> ids.add(key.identifier().toString())));
         if (loadedIds != null) ids.addAll(loadedIds);
         return ids.stream().sorted().toList();
     }

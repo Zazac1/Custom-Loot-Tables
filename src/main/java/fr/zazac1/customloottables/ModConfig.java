@@ -6,8 +6,11 @@ import java.util.List;
 import java.util.Map;
 
 public final class ModConfig {
-    public int config_version = 4;
+    public int config_version = 5;
     public int loot_target_version = 3;
+    /** Versions that last wrote this configuration or portable backup. */
+    public String saved_with_mod_version = "";
+    public String saved_with_minecraft_version = "";
     public boolean automatic_gui_scale = true;
     public boolean preload_loot_tables_on_startup = true;
     public String default_editor_target_id = "global";

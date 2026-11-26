@@ -11,7 +11,7 @@ if ([string]::IsNullOrWhiteSpace($testJavaHome) -or
         Select-Object -First 1 -ExpandProperty FullName
 }
 if (-not $testJavaHome -or -not (Test-Path -LiteralPath (Join-Path $testJavaHome 'bin\java.exe'))) {
-    throw 'JDK 21 ou supérieur introuvable.'
+    throw 'JDK 25 ou supérieur introuvable.'
 }
 
 $env:JAVA_HOME = $testJavaHome

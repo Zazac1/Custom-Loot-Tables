@@ -1,14 +1,15 @@
 package fr.zazac1.customloottables;
 
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.codec.PacketCodecs;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 
-public record LootTablePreviewRequestPayload(String tableId) implements CustomPayload {
-    public static final Id<LootTablePreviewRequestPayload> ID = new Id<>(Identifier.of(CustomLootTablesMod.MOD_ID, "preview_request"));
-    public static final PacketCodec<RegistryByteBuf, LootTablePreviewRequestPayload> CODEC = PacketCodec.tuple(
-            PacketCodecs.string(512), LootTablePreviewRequestPayload::tableId, LootTablePreviewRequestPayload::new);
-    @Override public Id<? extends CustomPayload> getId() { return ID; }
+public record LootTablePreviewRequestPayload(String tableId) implements CustomPacketPayload {
+    public static final Type<LootTablePreviewRequestPayload> ID = new Type<>(
+            Identifier.fromNamespaceAndPath(CustomLootTablesMod.MOD_ID, "preview_request"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, LootTablePreviewRequestPayload> CODEC = StreamCodec.composite(
+            ByteBufCodecs.stringUtf8(512), LootTablePreviewRequestPayload::tableId, LootTablePreviewRequestPayload::new);
+    @Override public Type<? extends CustomPacketPayload> type() { return ID; }
 }

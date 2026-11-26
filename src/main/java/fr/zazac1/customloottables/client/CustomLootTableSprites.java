@@ -1,7 +1,11 @@
 package fr.zazac1.customloottables.client;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.resources.Identifier;
+
+import java.util.List;
 
 /** Shared sprites copied from Custom Recipes so every editor uses the same visual language. */
 final class CustomLootTableSprites {
@@ -20,22 +24,29 @@ final class CustomLootTableSprites {
     static final Identifier OUTPUT_SELECTED = texture("gui/container/output_selected");
     static final Identifier OUTPUT_ARROW = texture("gui/container/output_arrow");
     static final Identifier WORLD_GLOBE = texture("gui/world_globe");
+    private static final Identifier MOD_ICON =
+            Identifier.fromNamespaceAndPath("customloottables", "icon.png");
 
     private static Identifier icon(String name) {
-        return Identifier.of("customloottables", "textures/gui/icons/" + name + ".png");
+        return Identifier.fromNamespaceAndPath("customloottables", "textures/gui/icons/" + name + ".png");
     }
 
     private static Identifier texture(String path) {
-        return Identifier.of("customloottables", "textures/" + path + ".png");
+        return Identifier.fromNamespaceAndPath("customloottables", "textures/" + path + ".png");
     }
 
-    static void draw(DrawContext context, Identifier sprite, int x, int y, int width, int height) {
-        context.drawTexture(sprite, x, y, 0, 0, width, height, width, height);
+    static void draw(GuiGraphicsExtractor context, Identifier sprite, int x, int y, int width, int height) {
+        context.blit(sprite, x, y, x + width, y + height, 0.0F, 1.0F, 0.0F, 1.0F);
     }
 
-    static void drawWorldGlobe(DrawContext context, int x, int y, int width, int height) {
-        context.drawTexture(WORLD_GLOBE, x, y, width, height,
-                0.0F, 0.0F, 251, 269, 251, 269);
+    static void drawWorldGlobe(GuiGraphicsExtractor context, int x, int y, int width, int height) {
+        context.blit(WORLD_GLOBE, x, y, x + width, y + height, 0.0F, 1.0F, 0.0F, 1.0F);
+    }
+
+    static void registerTextures(TextureManager textures) {
+        List.of(ACCEPT, REJECT, ADD, EYE, SAVE, RESET, SETTINGS, SCROLLER_IDLE, SCROLLER_ACTIVE,
+                SLOT, SLOT_SELECTED, OUTPUT, OUTPUT_SELECTED, OUTPUT_ARROW, WORLD_GLOBE, MOD_ICON)
+                .forEach(id -> textures.registerAndLoad(id, new SimpleTexture(id)));
     }
 
     private CustomLootTableSprites() {}

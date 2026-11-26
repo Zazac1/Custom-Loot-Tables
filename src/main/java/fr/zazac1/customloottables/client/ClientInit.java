@@ -18,25 +18,25 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.WorldSavePath;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.level.storage.LevelResource;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import fr.zazac1.customloottables.DefaultLootTableCatalog;
 
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 @Environment(EnvType.CLIENT)
 public final class ClientInit implements ClientModInitializer {
@@ -55,7 +55,7 @@ public final class ClientInit implements ClientModInitializer {
     public void onInitializeClient() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
                 literal("customloottables_solo")
-                        .requires(source -> MinecraftClient.getInstance().getServer() != null)
+                        .requires(source -> Minecraft.getInstance().getSingleplayerServer() != null)
                         .executes(context -> queueSoloEditor())
         ));
         ClientPlayNetworking.registerGlobalReceiver(OpenEditorPayload.ID, (payload, context) -> {
@@ -70,8 +70,8 @@ public final class ClientInit implements ClientModInitializer {
             var serverDraft = ConfigLoader.copy(data.config());
             ConfigLoader.mergeGlobalLibraryTemplates(serverDraft, ConfigLoader.get());
             deferEditorOpen(() -> {
-                Screen parent = context.client().currentScreen;
-                context.client().setScreen(new ConfigScreen(parent, serverDraft, data.loadedTableIds(), true,
+                Screen parent = context.client().gui.screen();
+                context.client().gui.setScreen(new ConfigScreen(parent, serverDraft, data.loadedTableIds(), true,
                         data.activeWorldId(), data.activeWorldName()));
             });
         });
@@ -81,24 +81,27 @@ public final class ClientInit implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(LootTablePreviewPayload.ID, (payload, context) -> {
             if (!ClientNetworking.canManageServer()) return;
             LootTablePreview preview = LootTablePreviewService.fromJson(payload.json());
-            if (preview != null && context.client().currentScreen instanceof LoadedLootTablesScreen screen) {
+            if (preview != null && ClientNetworking.completePreview(preview)) return;
+            if (preview != null && context.client().gui.screen() instanceof LoadedLootTablesScreen screen) {
                 screen.applyPreview(preview);
             }
         });
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+        ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             openDeferredEditorIfReady();
             if (pendingSoloEditorOpen) {
                 pendingSoloEditorOpen = false;
-                if (client.getServer() != null) {
-                    client.setScreen(ConfigScreen.fromPauseMenu(new GameMenuScreen(true)));
+                if (minecraft.getSingleplayerServer() != null) {
+                    minecraft.gui.setScreen(ConfigScreen.fromPauseMenu(new PauseScreen(true)));
                 }
             }
-            updateGuiScale(client);
-            showLocalWorldEditorHint(client);
+            updateGuiScale(minecraft);
+            showLocalWorldEditorHint(minecraft);
         });
-        ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+        ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> {
+            CustomLootTableSprites.registerTextures(minecraft.getTextureManager());
+            ClientLootStacks.preloadAtStartup(minecraft);
             if (ConfigLoader.get().preload_loot_tables_on_startup) {
-                preloadedCatalog = DefaultLootTableCatalog.collect(List.of());
+                refreshPreloadedCatalogAsync(minecraft);
             }
         });
     }
@@ -124,20 +127,20 @@ public final class ClientInit implements ClientModInitializer {
         open.run();
     }
 
-    private static void showLocalWorldEditorHint(MinecraftClient client) {
-        if (client.getServer() == null) {
+    private static void showLocalWorldEditorHint(Minecraft minecraft) {
+        if (minecraft.getSingleplayerServer() == null) {
             activeClientWorldId = "";
             return;
         }
-        if (client.player == null) return;
+        if (minecraft.player == null) return;
 
-        String worldId = currentLocalWorldId(client);
+        String worldId = currentLocalWorldId(minecraft);
         if (worldId.equals(activeClientWorldId)) return;
         activeClientWorldId = worldId;
 
-        String levelName = client.getServer().getSaveProperties().getLevelName();
-        long day = client.getServer().getOverworld().getTimeOfDay() / 24_000L;
-        String worldInstanceId = currentLocalWorldInstanceId(client);
+        String levelName = minecraft.getSingleplayerServer().getWorldData().getLevelName();
+        long day = minecraft.getSingleplayerServer().overworld().getOverworldClockTime() / 24_000L;
+        String worldInstanceId = currentLocalWorldInstanceId(minecraft);
         LootTargetConfig savedWorldConfig = ConfigLoader.get().findWorldConfig(worldId);
         boolean alreadyShown = savedWorldConfig != null && savedWorldConfig.shown_editor_tip
                 && worldInstanceId.equals(savedWorldConfig.editor_tip_world_instance);
@@ -148,61 +151,61 @@ public final class ClientInit implements ClientModInitializer {
         if (day != 0L) return;
         if (!WorldLootTableAssignments.markEditorTipShown(worldId, levelName, worldInstanceId)) return;
 
-        Text editorLink = Text.translatable("customloottables.chat.world_tip.link")
-                .setStyle(Style.EMPTY.withColor(Formatting.AQUA).withUnderline(true)
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/customloottables_solo"))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                Text.translatable("customloottables.chat.world_tip.hover"))));
-        client.player.sendMessage(Text.translatable("customloottables.chat.world_tip", editorLink), false);
+        Component editorLink = Component.translatable("customloottables.chat.world_tip.link")
+                .setStyle(Style.EMPTY.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                        .withClickEvent(new ClickEvent.RunCommand("/customloottables_solo"))
+                        .withHoverEvent(new HoverEvent.ShowText(
+                                Component.translatable("customloottables.chat.world_tip.hover"))));
+        minecraft.player.sendSystemMessage(Component.translatable("customloottables.chat.world_tip", editorLink));
     }
 
-    private static String currentLocalWorldId(MinecraftClient client) {
-        return WorldLootTableAssignments.worldId(currentLocalWorldDirectory(client));
+    private static String currentLocalWorldId(Minecraft minecraft) {
+        return WorldLootTableAssignments.worldId(currentLocalWorldDirectory(minecraft));
     }
 
-    private static String currentLocalWorldInstanceId(MinecraftClient client) {
-        Path worldDirectory = currentLocalWorldDirectory(client);
+    private static String currentLocalWorldInstanceId(Minecraft minecraft) {
+        Path worldDirectory = currentLocalWorldDirectory(minecraft);
         try {
             long created = Files.readAttributes(worldDirectory, BasicFileAttributes.class)
                     .creationTime().toMillis();
             return "created-" + created;
         } catch (Exception ignored) {
-            return "seed-" + client.getServer().getOverworld().getSeed();
+            return "seed-" + minecraft.getSingleplayerServer().overworld().getSeed();
         }
     }
 
-    private static Path currentLocalWorldDirectory(MinecraftClient client) {
-        String levelName = client.getServer().getSaveProperties().getLevelName();
+    private static Path currentLocalWorldDirectory(Minecraft minecraft) {
+        String levelName = minecraft.getSingleplayerServer().getWorldData().getLevelName();
         if (levelName != null && !levelName.isBlank()) {
-            Path saves = client.getLevelStorage().getSavesDirectory();
+            Path saves = minecraft.getLevelSource().getBaseDir();
             Path worldDirectory = saves.resolve(levelName);
             if (Files.isDirectory(worldDirectory)) return worldDirectory;
         }
-        return client.getServer().getSavePath(WorldSavePath.ROOT);
+        return minecraft.getSingleplayerServer().getWorldPath(LevelResource.ROOT);
     }
 
-    private static void updateGuiScale(MinecraftClient client) {
-        Screen screen = client.currentScreen;
+    private static void updateGuiScale(Minecraft minecraft) {
+        Screen screen = minecraft.gui.screen();
         boolean customScreen = screen != null
                 && screen.getClass().getPackageName().startsWith("fr.zazac1.customloottables.client");
         boolean automaticScale = editorAutomaticGuiScale != null
                 ? editorAutomaticGuiScale : ConfigLoader.get().automatic_gui_scale;
         if (customScreen && automaticScale) {
-            if (previousGuiScale == null) previousGuiScale = client.options.getGuiScale().getValue();
+            if (previousGuiScale == null) previousGuiScale = minecraft.options.guiScale().get();
             // Custom Recipes deliberately uses one stable editor scale.  Keeping the
             // same value here avoids the editor becoming tiny in a restored window
             // and also prevents a resize from changing every panel's proportions.
             int targetScale = 3;
-            if (client.options.getGuiScale().getValue() != targetScale) {
-                client.options.getGuiScale().setValue(targetScale);
-                client.onResolutionChanged();
+            if (minecraft.options.guiScale().get() != targetScale) {
+                minecraft.options.guiScale().set(targetScale);
+                minecraft.resizeGui();
             }
         } else if (previousGuiScale != null) {
             int restore = previousGuiScale;
             previousGuiScale = null;
-            if (client.options.getGuiScale().getValue() != restore) {
-                client.options.getGuiScale().setValue(restore);
-                client.onResolutionChanged();
+            if (minecraft.options.guiScale().get() != restore) {
+                minecraft.options.guiScale().set(restore);
+                minecraft.resizeGui();
             }
             if (!customScreen) editorAutomaticGuiScale = null;
         }
@@ -220,6 +223,31 @@ public final class ClientInit implements ClientModInitializer {
     }
 
     static void refreshPreloadedCatalog(boolean enabled) {
-        preloadedCatalog = enabled ? DefaultLootTableCatalog.collect(List.of()) : List.of();
+        if (!enabled) {
+            preloadGeneration++;
+            preloadedCatalog = List.of();
+            BulkLootPreviewIndex.cancel();
+            return;
+        }
+        refreshPreloadedCatalogAsync(Minecraft.getInstance());
+    }
+
+    private static int preloadGeneration;
+
+    private static void refreshPreloadedCatalogAsync(Minecraft minecraft) {
+        int generation = ++preloadGeneration;
+        CompletableFuture.supplyAsync(ClientInit::buildPreloadedCatalog)
+                .thenAccept(catalog -> minecraft.execute(() -> {
+                    if (generation != preloadGeneration) return;
+                    preloadedCatalog = catalog;
+                    BulkLootPreviewIndex.prepare(minecraft, catalog, "startup", false);
+                }))
+                .exceptionally(error -> null);
+    }
+
+    private static List<String> buildPreloadedCatalog() {
+        ArrayList<String> ids = new ArrayList<>(DefaultLootTableCatalog.collect(List.of()));
+        ids.addAll(ClientLootTablePreviewLoader.discoverLootTableIds());
+        return ids.stream().distinct().sorted().toList();
     }
 }
