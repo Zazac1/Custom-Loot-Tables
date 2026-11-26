@@ -6,14 +6,12 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 /** Modal confirmation shown whenever the user tries to leave with unsaved edits. */
-final class SaveChangesScreen extends Screen {
-    private final Screen returnScreen;
+final class SaveChangesScreen extends ModalConfirmationScreen {
     private final Runnable save;
     private final Runnable discard;
 
     SaveChangesScreen(Screen returnScreen, Runnable save, Runnable discard) {
-        super(Text.translatable("customloottables.save_changes.title"));
-        this.returnScreen = returnScreen;
+        super(Text.translatable("customloottables.save_changes.title"), returnScreen);
         this.save = save;
         this.discard = discard;
     }
@@ -26,13 +24,16 @@ final class SaveChangesScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.discard"),
                 button -> discard.run()).dimensions(width / 2 - 32, y, 64, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.cancel"),
-                button -> client.setScreen(returnScreen)).dimensions(width / 2 + 38, y, 64, 20).build());
+                button -> cancelModal()).dimensions(width / 2 + 38, y, 64, 20).build());
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Keep the menu being edited visible behind the confirmation.
-        returnScreen.render(context, mouseX, mouseY, delta);
+        // Draw the edited screen first, then blur it. Rendering the underlying
+        // screen after Minecraft's automatic blur made its text bleed through
+        // the confirmation panel.
+        renderInertParent(context, delta);
+        super.renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, width, height, 0x98000000);
 
         int panelWidth = 250;
@@ -51,7 +52,11 @@ final class SaveChangesScreen extends Screen {
                 Text.translatable("customloottables.save_changes.line2"), width / 2, panelY + 40, 0xFFB8C7C1);
     }
 
-    @Override public void close() { client.setScreen(returnScreen); }
+    /** The blur is applied manually after the underlying menu has been rendered. */
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Intentionally empty: see render().
+    }
 
     private void drawBorder(DrawContext context, int x, int y, int width, int height, int color) {
         context.drawHorizontalLine(x, x + width - 1, y, color);
@@ -60,5 +65,4 @@ final class SaveChangesScreen extends Screen {
         context.drawVerticalLine(x + width - 1, y, y + height - 1, color);
     }
 
-    @Override public boolean shouldPause() { return true; }
 }

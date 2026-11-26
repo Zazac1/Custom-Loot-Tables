@@ -22,16 +22,32 @@ final class LootPreviewScreen extends StyledScreen {
     private final Screen parent;
     private final LootTableDefinition table;
     private final LootTablePreview originalPreview;
+    private final LootTablePreview originalSimulation;
     private final Random random = new Random();
     private final List<ItemStack> rolled = new ArrayList<>();
 
     LootPreviewScreen(Screen parent, LootTableDefinition table) {
         super(Text.translatable("customloottables.preview.screen_title"));
         this.parent = parent;
-        this.table = table;
-        this.originalPreview = ClientLootTablePreviewLoader.load(table.id);
+        // Preview the exact unsaved editor state. The deep copy keeps entries and their
+        // stack/custom-recipe metadata independent from any later editor/config mutation.
+        this.table = previewSnapshot(table);
+        this.originalPreview = ClientLootTablePreviewLoader.load(this.table.id);
+        this.originalSimulation = ClientLootTablePreviewLoader.loadForSimulation(this.table.id);
         rollChest();
     }
+
+    static LootTableDefinition previewSnapshot(LootTableDefinition draft) {
+        return draft.copy();
+    }
+
+    static PreviewSources previewSources(LootTableDefinition draft, boolean originalAvailable) {
+        boolean includeOriginal = originalAvailable && (!draft.enabled || "append".equals(draft.mode));
+        boolean includeDraft = draft.enabled && !"empty".equals(draft.mode);
+        return new PreviewSources(includeOriginal, includeDraft);
+    }
+
+    record PreviewSources(boolean original, boolean draft) { }
 
     @Override
     protected void init() {
@@ -56,40 +72,54 @@ final class LootPreviewScreen extends StyledScreen {
         if (!"chest".equals(table.type)) return;
 
         List<ItemStack> generated = new ArrayList<>();
-        if (!table.enabled || "append".equals(table.mode)) rollOriginal(generated);
-        if (table.enabled && !"empty".equals(table.mode)) rollCustom(generated);
+        PreviewSources sources = previewSources(table,
+                originalSimulation != null && originalSimulation.available());
+        if (sources.original()) rollOriginal(generated);
+        if (sources.draft()) rollCustom(generated);
         distributeLikeChest(generated);
     }
 
     private void rollCustom(List<ItemStack> generated) {
-        if (table.entries.isEmpty()) return;
-        int totalWeight = table.entries.stream().mapToInt(entry -> Math.max(1, entry.weight)).sum();
-        int rolls = Math.min(64, Math.max(1, table.rolls));
-        for (int roll = 0; roll < rolls; roll++) {
-            int value = random.nextInt(Math.max(1, totalWeight));
-            LootEntryDefinition chosen = table.entries.getFirst();
-            for (LootEntryDefinition entry : table.entries) {
-                value -= Math.max(1, entry.weight);
-                if (value < 0) { chosen = entry; break; }
-            }
-            ItemStack stack = stack(chosen);
-            if (!stack.isEmpty()) {
-                int count = chosen.min_count + random.nextInt(Math.max(1, chosen.max_count - chosen.min_count + 1));
-                addGeneratedStack(generated, stack, count);
+        for (var pool : table.effectivePools()) {
+            List<LootEntryDefinition> entries = pool.entries.stream()
+                    .filter(entry -> entry.enabled
+                            && ("item".equals(entry.entry_type) || "empty".equals(entry.entry_type)))
+                    .toList();
+            if (entries.isEmpty()) continue;
+            int totalWeight = entries.stream().mapToInt(entry -> Math.max(1, entry.weight)).sum();
+            String rollsJson = pool.rolls_provider_modified
+                    ? pool.rolls_json
+                    : pool.rolls_modified ? Integer.toString(pool.rolls) : pool.rolls_json;
+            int rolls = LootNumberProviderEditor.sampleRolls(rollsJson, pool.rolls, random);
+            for (int roll = 0; roll < rolls; roll++) {
+                int value = random.nextInt(Math.max(1, totalWeight));
+                LootEntryDefinition chosen = entries.getFirst();
+                for (LootEntryDefinition entry : entries) {
+                    value -= Math.max(1, entry.weight);
+                    if (value < 0) { chosen = entry; break; }
+                }
+                if ("empty".equals(chosen.entry_type)) continue;
+                ItemStack stack = stack(chosen);
+                if (!stack.isEmpty()) {
+                    int count = chosen.min_count + random.nextInt(
+                            Math.max(1, chosen.max_count - chosen.min_count + 1));
+                    addGeneratedStack(generated, stack, count);
+                }
             }
         }
     }
 
     private void rollOriginal(List<ItemStack> generated) {
-        if (originalPreview == null || !originalPreview.available() || originalPreview.entries().isEmpty()) return;
-        int poolCount = originalPreview.poolRolls().size();
-        for (LootTablePreview.Entry entry : originalPreview.entries()) poolCount = Math.max(poolCount, entry.pool() + 1);
+        // The catalogue merges duplicate items; sampling must retain every weighted alternative.
+        if (originalSimulation == null || !originalSimulation.available() || originalSimulation.entries().isEmpty()) return;
+        int poolCount = originalSimulation.poolRolls().size();
+        for (LootTablePreview.Entry entry : originalSimulation.entries()) poolCount = Math.max(poolCount, entry.pool() + 1);
         for (int pool = 0; pool < poolCount; pool++) {
             List<LootTablePreview.Entry> candidates = new ArrayList<>();
-            for (LootTablePreview.Entry entry : originalPreview.entries()) if (entry.pool() == pool) candidates.add(entry);
+            for (LootTablePreview.Entry entry : originalSimulation.entries()) if (entry.pool() == pool) candidates.add(entry);
             if (candidates.isEmpty()) continue;
-            int rolls = pool < originalPreview.poolRolls().size()
-                    ? randomRollCount(originalPreview.poolRolls().get(pool)) : 1;
+            int rolls = pool < originalSimulation.poolRolls().size()
+                    ? randomRollCount(originalSimulation.poolRolls().get(pool)) : 1;
             int totalWeight = candidates.stream().mapToInt(entry -> Math.max(1, entry.weight())).sum();
             for (int roll = 0; roll < rolls; roll++) {
                 int value = random.nextInt(Math.max(1, totalWeight));
@@ -153,15 +183,16 @@ final class LootPreviewScreen extends StyledScreen {
     }
 
     private ItemStack stack(LootEntryDefinition entry) {
-        Identifier id = Identifier.tryParse(entry.item_id);
-        return id != null && Registries.ITEM.containsId(id)
-                ? new ItemStack(Registries.ITEM.get(id)) : ItemStack.EMPTY;
+        return ClientLootStacks.fromEntry(entry);
     }
 
     private ItemStack stack(LootTablePreview.Entry entry) {
-        Identifier id = Identifier.tryParse(entry.itemId());
-        return id != null && Registries.ITEM.containsId(id)
-                ? new ItemStack(Registries.ITEM.get(id)) : ItemStack.EMPTY;
+        LootEntryDefinition definition = new LootEntryDefinition();
+        definition.item_id = entry.itemId();
+        definition.stack_data = entry.stackData();
+        definition.custom_item_name = entry.customItemName();
+        definition.source_reference = entry.sourceReference();
+        return ClientLootStacks.fromEntry(definition);
     }
 
     @Override
@@ -211,14 +242,15 @@ final class LootPreviewScreen extends StyledScreen {
 
     private List<ItemStack> possibleDrops() {
         List<ItemStack> result = new ArrayList<>();
-        if ((!table.enabled || "append".equals(table.mode)) && originalPreview != null && originalPreview.available()) {
+        PreviewSources sources = previewSources(table, originalPreview != null && originalPreview.available());
+        if (sources.original()) {
             for (LootTablePreview.Entry entry : originalPreview.entries()) {
                 ItemStack stack = stack(entry);
                 if (!stack.isEmpty()) result.add(stack);
             }
         }
-        if (table.enabled && !"empty".equals(table.mode)) {
-            for (LootEntryDefinition entry : table.entries) {
+        if (sources.draft()) {
+            for (LootEntryDefinition entry : table.allEntries()) {
                 ItemStack stack = stack(entry);
                 if (!stack.isEmpty()) result.add(stack);
             }

@@ -34,6 +34,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import fr.zazac1.customloottables.DefaultLootTableCatalog;
 
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
@@ -81,6 +82,7 @@ public final class ClientInit implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(LootTablePreviewPayload.ID, (payload, context) -> {
             if (!ClientNetworking.canManageServer()) return;
             LootTablePreview preview = LootTablePreviewService.fromJson(payload.json());
+            if (preview != null && ClientNetworking.completePreview(preview)) return;
             if (preview != null && context.client().currentScreen instanceof LoadedLootTablesScreen screen) {
                 screen.applyPreview(preview);
             }
@@ -97,8 +99,9 @@ public final class ClientInit implements ClientModInitializer {
             showLocalWorldEditorHint(client);
         });
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            ClientLootStacks.preloadAtStartup(client);
             if (ConfigLoader.get().preload_loot_tables_on_startup) {
-                preloadedCatalog = DefaultLootTableCatalog.collect(List.of());
+                refreshPreloadedCatalogAsync(client);
             }
         });
     }
@@ -220,6 +223,31 @@ public final class ClientInit implements ClientModInitializer {
     }
 
     static void refreshPreloadedCatalog(boolean enabled) {
-        preloadedCatalog = enabled ? DefaultLootTableCatalog.collect(List.of()) : List.of();
+        if (!enabled) {
+            preloadGeneration++;
+            preloadedCatalog = List.of();
+            BulkLootPreviewIndex.cancel();
+            return;
+        }
+        refreshPreloadedCatalogAsync(MinecraftClient.getInstance());
+    }
+
+    private static int preloadGeneration;
+
+    private static void refreshPreloadedCatalogAsync(MinecraftClient client) {
+        int generation = ++preloadGeneration;
+        CompletableFuture.supplyAsync(ClientInit::buildPreloadedCatalog)
+                .thenAccept(catalog -> client.execute(() -> {
+                    if (generation != preloadGeneration) return;
+                    preloadedCatalog = catalog;
+                    BulkLootPreviewIndex.prepare(client, catalog, "startup", false);
+                }))
+                .exceptionally(error -> null);
+    }
+
+    private static List<String> buildPreloadedCatalog() {
+        ArrayList<String> ids = new ArrayList<>(DefaultLootTableCatalog.collect(List.of()));
+        ids.addAll(ClientLootTablePreviewLoader.discoverLootTableIds());
+        return ids.stream().distinct().sorted().toList();
     }
 }

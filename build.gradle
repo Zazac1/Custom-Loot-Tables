@@ -42,11 +42,25 @@ dependencies {
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    modImplementation "com.terraformersmc:modmenu:${project.modmenu_version}"
+    // Mod Menu is only an optional shortcut to the client editor. Keeping it
+    // compile-only prevents dedicated servers and vanilla-compatible clients
+    // from inheriting it as a runtime requirement.
+    modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 
     // Fabric Loader's JUnit bridge starts tests with the same transformed
     // Minecraft classes used by the mod, so registry-dependent code is safe to test.
     testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+}
+
+// Exercise the high-risk injection paths in a real dedicated Minecraft test server.
+// This source set is development-only and is never included in the production JAR.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "${project.mod_id}-gametest"
+        enableGameTests = true
+        eula = true
+    }
 }
 
 processResources {

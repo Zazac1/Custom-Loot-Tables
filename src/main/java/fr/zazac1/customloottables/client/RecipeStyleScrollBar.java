@@ -13,7 +13,8 @@ final class RecipeStyleScrollBar {
                      int scroll, int maxScroll, boolean dragging) {
         if (maxScroll <= 0 || height <= THUMB_HEIGHT) return;
         int thumbY = top + (height - THUMB_HEIGHT) * scroll / maxScroll;
-        context.fill(x, top, x + TRACK_WIDTH, top + height, TRACK_COLOR);
+        context.fill(x, top, x + TRACK_WIDTH, top + height, 0xFF202A32);
+        context.drawBorder(x, top, TRACK_WIDTH, height, TRACK_COLOR);
         CustomLootTableSprites.draw(context,
                 dragging ? CustomLootTableSprites.SCROLLER_ACTIVE : CustomLootTableSprites.SCROLLER_IDLE,
                 x, thumbY, THUMB_WIDTH, THUMB_HEIGHT);

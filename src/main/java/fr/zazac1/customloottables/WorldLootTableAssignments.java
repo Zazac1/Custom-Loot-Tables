@@ -2,6 +2,7 @@ package fr.zazac1.customloottables;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.util.WorldSavePath;
+import net.minecraft.registry.RegistryWrapper;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -11,10 +12,12 @@ import java.util.UUID;
 public final class WorldLootTableAssignments {
     private static volatile String activeWorldId = "";
     private static volatile String activeWorldName = "";
+    private static volatile RegistryWrapper.WrapperLookup activeRegistries;
 
     public static void initialize() {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             activeWorldId = worldId(server.getSavePath(WorldSavePath.ROOT));
+            activeRegistries = server.getRegistryManager();
             activeWorldName = server.getSaveProperties().getLevelName();
             if (activeWorldName == null || activeWorldName.isBlank()) activeWorldName = "Current world";
             // "All Worlds" belongs to the local single-player library. A dedicated
@@ -28,16 +31,23 @@ public final class WorldLootTableAssignments {
         // save identity is available so the per-world layer becomes authoritative.
         ServerLifecycleEvents.SERVER_STARTED.register(server -> server.execute(() -> {
             ConfigLoader.invalidate();
+            if (!requiresStartupReload(ConfigLoader.get(), activeWorldId)) return;
             server.getCommandManager().executeWithPrefix(server.getCommandSource().withSilent(), "reload");
         }));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             activeWorldId = "";
             activeWorldName = "";
+            activeRegistries = null;
         });
     }
 
     public static String activeWorldId() { return activeWorldId; }
     public static String activeWorldName() { return activeWorldName; }
+    public static RegistryWrapper.WrapperLookup activeRegistries() { return activeRegistries; }
+
+    static boolean requiresStartupReload(ModConfig config, String worldId) {
+        return ConfigLoader.effectiveTables(config, worldId).stream().anyMatch(table -> table.enabled);
+    }
 
     /** Persists the one-time local-world editor hint in the owning world profile. */
     public static boolean markEditorTipShown(String worldId, String worldName, String worldInstanceId) {

@@ -41,6 +41,8 @@ final class LootTargetSelectScreen extends StyledScreen {
     private TextFieldWidget search;
     private int scroll;
     private boolean draggingScrollbar;
+    private String visibleWorldsCacheQuery;
+    private List<LocalWorld> visibleWorldsCache = List.of();
 
     LootTargetSelectScreen(ConfigScreen parent) {
         this(parent, parent, (id, name) -> {
@@ -48,9 +50,6 @@ final class LootTargetSelectScreen extends StyledScreen {
             return parent;
         });
     }
-
-    @Override
-    protected boolean usesVanillaBackground() { return true; }
 
     static LootTargetSelectScreen forSettings(Screen parent, ConfigScreen source,
                                                BiFunction<String, String, Screen> selectedScreen) {
@@ -68,15 +67,14 @@ final class LootTargetSelectScreen extends StyledScreen {
     @Override
     protected void init() {
         scanWorlds();
-        int controlWidth = Math.min(240, width - 40);
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.target.global"),
                 button -> select("", Text.translatable("customloottables.target.global").getString()))
                 .tooltip(Tooltip.of(Text.translatable("customloottables.tooltip.target.global")))
-                .dimensions(width / 2 - controlWidth / 2, 28, controlWidth, 20).build());
-        search = new TextFieldWidget(textRenderer, width / 2 - controlWidth / 2, 54, controlWidth, 18,
+                .dimensions(width / 2 - 110, 26, 220, 20).build());
+        search = new TextFieldWidget(textRenderer, width / 2 - 100, 52, 200, 18,
                 Text.translatable("customloottables.target.search"));
-        search.setPlaceholder(Text.translatable("customloottables.target.search"));
-        search.setChangedListener(value -> scroll = 0);
+        search.setPlaceholder(Text.translatable("customloottables.search"));
+        search.setChangedListener(value -> { scroll = 0; visibleWorldsCacheQuery = null; });
         addDrawableChild(search);
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.back"), button -> close())
                 .tooltip(Tooltip.of(Text.translatable("customloottables.tooltip.back")))
@@ -157,16 +155,19 @@ final class LootTargetSelectScreen extends StyledScreen {
 
     private List<LocalWorld> visibleWorlds() {
         String query = search == null ? "" : search.getText().trim().toLowerCase(Locale.ROOT);
-        return query.isEmpty() ? worlds : worlds.stream()
+        if (query.equals(visibleWorldsCacheQuery)) return visibleWorldsCache;
+        visibleWorldsCache = query.isEmpty() ? List.copyOf(worlds) : worlds.stream()
                 .filter(world -> world.name().toLowerCase(Locale.ROOT).contains(query)).toList();
+        visibleWorldsCacheQuery = query;
+        return visibleWorldsCache;
     }
 
-    private int rowsTop() { return 80; }
-    private int rowsBottom() { return height - 34; }
+    private int rowsTop() { return 78; }
+    private int rowsBottom() { return height - 36; }
     private int visibleRows() { return Math.max(1, (rowsBottom() - rowsTop()) / ROW); }
-    private int listW() { return Math.min(340, width - 32); }
+    private int listW() { return 320; }
     private int listX() { return width / 2 - listW() / 2; }
-    private int scrollbarX() { return listX() + listW() - 6; }
+    private int scrollbarX() { return listX() + listW() + 4; }
     private int maxScroll() { return Math.max(0, visibleWorlds().size() - visibleRows()); }
 
     @Override
@@ -217,7 +218,7 @@ final class LootTargetSelectScreen extends StyledScreen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 10, ScreenStyle.TEXT);
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 8, ScreenStyle.TEXT);
         List<LocalWorld> shown = visibleWorlds();
         scroll = Math.min(scroll, maxScroll());
         int rows = Math.max(0, Math.min(visibleRows(), shown.size() - scroll));

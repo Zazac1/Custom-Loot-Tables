@@ -7,6 +7,9 @@ import java.util.List;
 public final class LootTargetConfig {
     public List<LootTableDefinition> loot_tables = new ArrayList<>();
 
+    /** Reversible exclusions created by the bulk-changes screen. */
+    public List<BulkLootTableState> bulk_table_states = new ArrayList<>();
+
     /** True once the first-day editor hint has been shown for this world. */
     public boolean shown_editor_tip = false;
 

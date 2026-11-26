@@ -1,12 +1,15 @@
 package fr.zazac1.customloottables.client;
 
 import fr.zazac1.customloottables.ConfigLoader;
+import fr.zazac1.customloottables.BulkLootStateEditor;
+import fr.zazac1.customloottables.BulkLootTableState;
 import fr.zazac1.customloottables.DefaultLootTableCatalog;
 import fr.zazac1.customloottables.LootTableDefinition;
 import fr.zazac1.customloottables.LootTableInjector;
 import fr.zazac1.customloottables.LootTargetConfig;
 import fr.zazac1.customloottables.ModConfig;
 import fr.zazac1.customloottables.WorldLootTableAssignments;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.tooltip.Tooltip;
@@ -19,7 +22,9 @@ import net.minecraft.util.Identifier;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class ConfigScreen extends StyledScreen {
     private final Screen parent;
@@ -35,6 +40,13 @@ public final class ConfigScreen extends StyledScreen {
     private String targetWorldName;
     private String initialJson;
     private boolean savePending;
+    private long modelRevision;
+    private long combinedCatalogRevision = -1L;
+    private List<String> combinedCatalogCache = List.of();
+    private Map<String, PreBulkTable> preBulkTables;
+    private List<BulkLootTableState> preBulkStates;
+    private String preBulkTargetId = "";
+    private String preBulkTargetName = "";
 
     public ConfigScreen(Screen parent, ModConfig config, List<String> loadedTableIds, boolean serverManaged,
                         String activeWorldId, String activeWorldName) {
@@ -56,6 +68,8 @@ public final class ConfigScreen extends StyledScreen {
         if (!serverManaged) ConfigLoader.synchronizeAutomaticLibraryTables(this.config);
         chooseInitialTarget();
         this.initialJson = ConfigLoader.toJson(this.config);
+        if (!serverManaged) BulkLootPreviewIndex.prepare(MinecraftClient.getInstance(),
+                catalogTableIds(), previewContextKey(), true);
     }
 
     public static Screen fromModMenu(Screen parent) {
@@ -96,7 +110,7 @@ public final class ConfigScreen extends StyledScreen {
         int buttonHeight = 28;
         int gap = 8;
         int x = width / 2 - buttonWidth / 2;
-        int top = Math.max(38, height / 2 - (buttonHeight * 5 + gap * 4) / 2 + 6);
+        int top = Math.max(30, height / 2 - (buttonHeight * 6 + gap * 5) / 2);
 
         addDrawable((context, mouseX, mouseY, delta) -> context.drawCenteredTextWithShadow(
                 textRenderer, title, width / 2, top - 27, ScreenStyle.TEXT));
@@ -119,12 +133,16 @@ public final class ConfigScreen extends StyledScreen {
         int createY = libraryY + buttonHeight + gap;
         addDrawableChild(homeButton(x, createY, buttonWidth, buttonHeight,
                 Text.translatable("customloottables.home.create"), null, Items.CRAFTING_TABLE, null,
-                button -> client.setScreen(new LootTableEditorScreen(this, null))));
+                button -> client.setScreen(new LootTableEditorScreen(this, this, null))));
         int browseY = createY + buttonHeight + gap;
         addDrawableChild(homeButton(x, browseY, buttonWidth, buttonHeight,
                 Text.translatable("customloottables.home.default_tables"), null, Items.GRASS_BLOCK, null,
                 button -> client.setScreen(new LoadedLootTablesScreen(this))));
-        int saveY = browseY + buttonHeight + gap;
+        int bulkY = browseY + buttonHeight + gap;
+        addDrawableChild(homeButton(x, bulkY, buttonWidth, buttonHeight,
+                Text.translatable("customloottables.bulk.open"), null, Items.COMPASS, null,
+                button -> client.setScreen(new BulkLootChangesScreen(this))));
+        int saveY = bulkY + buttonHeight + gap;
         addDrawableChild(homeButton(x, saveY, buttonWidth, buttonHeight,
                 Text.translatable("customloottables.button.save"), null, null, CustomLootTableSprites.SAVE,
                 button -> save()));
@@ -136,11 +154,23 @@ public final class ConfigScreen extends StyledScreen {
         addDrawable((context, mouseX, mouseY, delta) -> CustomLootTableSprites.draw(
                 context, CustomLootTableSprites.SETTINGS, width - 26, height - 26, 16, 16));
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.export"),
-                button -> exportAll()).tooltip(Tooltip.of(Text.translatable("customloottables.tooltip.export")))
+                button -> client.setScreen(new ExportFormatScreen(this)))
+                .tooltip(Tooltip.of(Text.translatable("customloottables.tooltip.export")))
                 .dimensions(width / 2 - 104, saveY + 32, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.import"),
                 button -> importAll()).tooltip(Tooltip.of(Text.translatable("customloottables.tooltip.import")))
                 .dimensions(width / 2 + 4, saveY + 32, 100, 20).build());
+        ConfigLoader.RecoveryPreview recovery = recoveryPreview();
+        if (recovery.available()) {
+            addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.recovery.button",
+                            recovery.missingTables() + recovery.missingBulkStates()), button -> {
+                        recoverBackup();
+                        clearAndInit();
+                    })
+                    .tooltip(Tooltip.of(Text.translatable("customloottables.recovery.tooltip",
+                            recovery.sourceFile())))
+                    .dimensions(width / 2 - 104, saveY + 56, 208, 20).build());
+        }
         addDrawable((context, mouseX, mouseY, delta) -> {
             CustomLootTableSprites.drawWorldGlobe(context, x + 12,
                     top + Math.max(2, (buttonHeight - 16) / 2), 16, 16);
@@ -177,7 +207,39 @@ public final class ConfigScreen extends StyledScreen {
 
     ModConfig config() { return config; }
     List<String> loadedTableIds() { return loadedTableIds; }
-    List<String> catalogTableIds() { return catalogTableIds; }
+    List<String> catalogTableIds() {
+        if (combinedCatalogRevision == modelRevision) return combinedCatalogCache;
+        ArrayList<String> ids = new ArrayList<>(catalogTableIds);
+        config.global_config.loot_tables.stream().map(table -> table.id).forEach(ids::add);
+        config.world_configs.values().stream().flatMap(target -> target.loot_tables.stream())
+                .map(table -> table.id).forEach(ids::add);
+        combinedCatalogCache = ids.stream().filter(id -> id != null && !id.isBlank())
+                .distinct().sorted().toList();
+        combinedCatalogRevision = modelRevision;
+        return combinedCatalogCache;
+    }
+    long modelRevision() { return modelRevision; }
+
+    ConfigLoader.RecoveryPreview recoveryPreview() {
+        return serverManaged ? new ConfigLoader.RecoveryPreview(0, 0, "")
+                : ConfigLoader.previewRecovery(config);
+    }
+
+    ConfigLoader.RecoveryResult recoverBackup() {
+        if (serverManaged) return new ConfigLoader.RecoveryResult(0, 0, "");
+        ConfigLoader.RecoveryResult result = ConfigLoader.recoverMissingFromBackup(config);
+        if (result.recovered()) {
+            ConfigLoader.synchronizeAutomaticLibraryTables(config);
+            markModelChanged();
+            announce(Text.translatable("customloottables.chat.backup_recovered",
+                    result.addedTables(), result.addedBulkStates(), result.sourceFile()));
+        }
+        return result;
+    }
+    String previewContextKey() {
+        return targetWorldId + '\u0000' + initialJson.hashCode() + '\u0000' + modelRevision;
+    }
+    private void markModelChanged() { modelRevision++; combinedCatalogRevision = -1L; }
     boolean serverManaged() { return serverManaged; }
     String activeWorldId() { return activeWorldId; }
     String activeWorldName() { return activeWorldName; }
@@ -236,7 +298,11 @@ public final class ConfigScreen extends StyledScreen {
         return false;
     }
 
-    void addTable(LootTableDefinition definition) { if (definition != null) tables().add(definition); }
+    void addTable(LootTableDefinition definition) {
+        if (definition == null) return;
+        tables().add(definition);
+        markModelChanged();
+    }
 
     void replaceTable(LootTableDefinition original, LootTableDefinition replacement) {
         if (!isGlobalTarget() && replacement != null) {
@@ -246,26 +312,51 @@ public final class ConfigScreen extends StyledScreen {
         }
         int index = tables().indexOf(original);
         if (index >= 0) tables().set(index, replacement); else tables().add(replacement);
+        if (replacement != null) BulkLootStateEditor.discard(targetConfig(), replacement.id);
+        markModelChanged();
     }
 
-    void deleteTable(LootTableDefinition definition) { tables().remove(definition); }
+    void deleteTable(LootTableDefinition definition) {
+        if (tables().remove(definition)) {
+            BulkLootStateEditor.discard(targetConfig(), definition.id);
+            markModelChanged();
+        }
+    }
     boolean hasTargetTable(String id) { return findTargetTable(id) != null; }
-    boolean hasEffectiveTable(String id) { return findEffectiveTable(id) != null; }
+    boolean hasEffectiveTable(String id) {
+        LootTableDefinition table = findEffectiveTable(id);
+        return table != null && table.enabled;
+    }
     boolean isOriginalRestored(String id) {
         LootTableDefinition local = findTargetTable(id);
         return local != null && !local.enabled;
     }
 
     void restoreOriginal(String id) {
-        LootTableDefinition local = findTargetTable(id);
+        boolean existed = findTargetTable(id) != null;
+        BulkLootStateEditor.discard(targetConfig(), id);
+        restoreOriginal(targetConfig(), isGlobalTarget(), id);
+        if (existed) markModelChanged();
+    }
+
+    static void restoreOriginal(LootTargetConfig target, boolean globalTarget, String id) {
+        if (target == null || target.loot_tables == null) return;
+        LootTableDefinition local = target.loot_tables.stream()
+                .filter(table -> table != null && table.id.equals(id)).findFirst().orElse(null);
         if (local == null) return;
-        if (!isGlobalTarget() && local.global_library_source_id != null
+        if (!globalTarget && local.global_library_source_id != null
                 && !local.global_library_source_id.isBlank()) {
-            // Keep the managed All Worlds copy so synchronization does not recreate
-            // it immediately, but disable its gameplay effect for this one world.
-            local.enabled = false;
+            // Keep only a disabled synchronization marker. Retaining the former pools
+            // would make Edit reopen the customization that was just restored.
+            LootTableDefinition restored = new LootTableDefinition();
+            restored.id = local.id;
+            restored.type = local.type;
+            restored.mode = "replace";
+            restored.enabled = false;
+            restored.global_library_source_id = local.global_library_source_id;
+            target.loot_tables.set(target.loot_tables.indexOf(local), restored);
         } else {
-            deleteTable(local);
+            target.loot_tables.remove(local);
         }
     }
 
@@ -280,19 +371,107 @@ public final class ConfigScreen extends StyledScreen {
 
     ConfigLoader.LibraryImportResult importAllFromGlobal() {
         if (isGlobalTarget()) return new ConfigLoader.LibraryImportResult(0, 0);
-        return ConfigLoader.importGlobalLibraryToWorld(config, targetWorldId, targetWorldName);
+        ConfigLoader.LibraryImportResult result = ConfigLoader.importGlobalLibraryToWorld(
+                config, targetWorldId, targetWorldName);
+        if (result.added() > 0) markModelChanged();
+        return result;
     }
 
     boolean importFromGlobal(LootTableDefinition source) {
         if (isGlobalTarget()) return false;
-        return ConfigLoader.importGlobalTableToWorld(config, targetWorldId, targetWorldName, source);
+        boolean imported = ConfigLoader.importGlobalTableToWorld(
+                config, targetWorldId, targetWorldName, source);
+        if (imported) markModelChanged();
+        return imported;
     }
 
     void toggleGlobalAutoAdd(LootTableDefinition table) {
         if (!isGlobalTarget() || table == null) return;
         table.global_auto_add = !Boolean.TRUE.equals(table.global_auto_add);
         ConfigLoader.synchronizeAutomaticLibraryTables(config);
+        markModelChanged();
     }
+
+    void toggleTableEnabled(LootTableDefinition table) {
+        if (table == null || isGlobalTarget()) return;
+        table.enabled = !table.enabled;
+        markModelChanged();
+    }
+
+    /** One-level undo snapshot containing only the tables touched by the latest bulk operation. */
+    void capturePreBulkSave(List<String> tableIds) {
+        preBulkTargetId = targetWorldId;
+        preBulkTargetName = targetWorldName;
+        List<LootTableDefinition> targetTables = tables();
+        Map<String, PreBulkTable> snapshots = new LinkedHashMap<>();
+        for (String tableId : tableIds.stream().distinct().toList()) {
+            int index = -1;
+            for (int candidate = 0; candidate < targetTables.size(); candidate++) {
+                if (tableId.equals(targetTables.get(candidate).id)) {
+                    index = candidate;
+                    break;
+                }
+            }
+            snapshots.put(tableId, index < 0
+                    ? new PreBulkTable(-1, null)
+                    : new PreBulkTable(index, targetTables.get(index).copy()));
+        }
+        preBulkTables = snapshots;
+        preBulkStates = targetConfig().bulk_table_states.stream()
+                .map(BulkLootTableState::copy).toList();
+    }
+
+    boolean hasPreBulkSave() {
+        return preBulkTables != null && preBulkTargetId.equals(targetWorldId);
+    }
+
+    boolean restorePreBulkSave() {
+        if (!hasPreBulkSave()) return false;
+        LootTargetConfig target = ConfigLoader.target(config, preBulkTargetId, preBulkTargetName);
+        target.loot_tables.removeIf(table -> preBulkTables.containsKey(table.id));
+        preBulkTables.values().stream()
+                .filter(snapshot -> snapshot.table() != null)
+                .sorted(java.util.Comparator.comparingInt(PreBulkTable::index))
+                .forEach(snapshot -> target.loot_tables.add(
+                        Math.min(snapshot.index(), target.loot_tables.size()), snapshot.table().copy()));
+        preBulkTables = null;
+        target.bulk_table_states = preBulkStates == null ? new ArrayList<>()
+                : preBulkStates.stream().map(BulkLootTableState::copy)
+                        .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        preBulkStates = null;
+        preBulkTargetId = "";
+        preBulkTargetName = "";
+        markModelChanged();
+        return true;
+    }
+
+    BulkLootTableState findBulkState(String tableId) {
+        return BulkLootStateEditor.find(targetConfig(), tableId);
+    }
+
+    List<String> bulkExcludedTableIds(String kind, String targetId) {
+        return BulkLootStateEditor.excludedTableIds(targetConfig(), kind, targetId);
+    }
+
+    boolean hasBulkExclusions(String kind, String targetId) {
+        return BulkLootStateEditor.hasExclusions(targetConfig(), kind, targetId);
+    }
+
+    void setBulkIncluded(String tableId, String kind, String targetId, boolean included,
+                         LootTableDefinition effectiveBase) {
+        BulkLootStateEditor.setExcluded(targetConfig(), tableId, kind, targetId, !included,
+                effectiveBase, EnchantmentEditorScreen.enchantmentIds());
+        markModelChanged();
+    }
+
+    boolean restoreBulkTarget(String kind, String targetId) {
+        boolean restored = BulkLootStateEditor.restoreTarget(targetConfig(), kind, targetId,
+                EnchantmentEditorScreen.enchantmentIds());
+        if (restored) markModelChanged();
+        return restored;
+    }
+
+    private record PreBulkTable(int index, LootTableDefinition table) {}
 
     void duplicateTable(LootTableDefinition source) {
         if (source == null) return;
@@ -304,27 +483,26 @@ public final class ConfigScreen extends StyledScreen {
         copy.global_auto_add = null;
         copy.global_library_source_id = null;
         tables().add(copy);
-    }
-
-    private void exportAll() {
-        WindowsFileDialogs.saveJson("customloottables-backup.json", path -> {
-            try {
-                ConfigLoader.exportTo(config, path);
-                announce(Text.translatable("customloottables.chat.exported"));
-            } catch (IOException error) { reportFileError(error); }
-        }, detail -> announce(Text.literal("[Custom Loot Tables] " + detail)));
+        markModelChanged();
     }
 
     private void importAll() {
         WindowsFileDialogs.openJson(path -> {
             try {
-                config = ConfigLoader.importFrom(path);
-                if (!serverManaged) ConfigLoader.synchronizeAutomaticLibraryTables(config);
-                chooseInitialTarget();
-                clearAndInit();
-                announce(Text.translatable("customloottables.chat.imported"));
-            } catch (IOException error) { reportFileError(error); }
+                ModConfig imported = ConfigLoader.importFrom(path);
+                client.execute(() -> client.setScreen(new ImportConfigurationScreen(this, imported)));
+            } catch (IOException error) { client.execute(() -> reportFileError(error)); }
         }, detail -> announce(Text.literal("[Custom Loot Tables] " + detail)));
+    }
+
+    /** Applies a validated full backup to the editor draft only; Save remains the final disk commit. */
+    void confirmImportedConfiguration(ModConfig imported) {
+        config = ConfigLoader.copy(imported);
+        if (!serverManaged) ConfigLoader.synchronizeAutomaticLibraryTables(config);
+        markModelChanged();
+        chooseInitialTarget();
+        client.setScreen(this);
+        announce(Text.translatable("customloottables.chat.imported"));
     }
 
     private void reportFileError(Throwable error) {
@@ -336,33 +514,59 @@ public final class ConfigScreen extends StyledScreen {
 
     void save() {
         if (savePending) return;
-        List<String> problems = ConfigLoader.validate(config);
-        if (!problems.isEmpty()) {
-            announce(Text.literal("[Custom Loot Tables] " + problems.getFirst()));
+        ConfigLoader.PreparedSave prepared = ConfigLoader.prepareForSave(config);
+        if (!prepared.problems().isEmpty()) {
+            announce(Text.literal("[Custom Loot Tables] " + prepared.problems().getFirst()));
             return;
         }
         if (serverManaged) {
             savePending = true;
-            if (!ClientNetworking.save(config, (saved, message) -> {
+            if (!ClientNetworking.save(prepared.json(), (saved, message) -> {
                 savePending = false;
                 announce(Text.literal("[Custom Loot Tables] " + message));
                 if (saved) {
-                    initialJson = ConfigLoader.toJson(config);
+                    initialJson = prepared.json();
                     client.setScreen(parent);
                 }
             })) savePending = false;
             return;
         }
-        if (!ConfigLoader.saveAndInvalidate(config)) {
+        if (!ConfigLoader.savePrepared(prepared)) {
             announce(Text.translatable("customloottables.chat.save_failed"));
             return;
         }
-        initialJson = ConfigLoader.toJson(config);
+        config = prepared.config();
+        initialJson = prepared.json();
         if (client.getServer() != null) client.getServer().execute(() ->
                 client.getServer().getCommandManager().executeWithPrefix(
                         client.getServer().getCommandSource().withSilent(), "reload"));
         announce(Text.translatable("customloottables.chat.saved"));
         client.setScreen(parent);
+    }
+
+    /** Matches Custom Recipe: submenus save locally, while server edits stay staged for the main Save button. */
+    void saveFromSubmenu() {
+        if (savePending) return;
+        ConfigLoader.PreparedSave prepared = ConfigLoader.prepareForSave(config);
+        if (!prepared.problems().isEmpty()) {
+            announce(Text.literal("[Custom Loot Tables] " + prepared.problems().getFirst()));
+            return;
+        }
+        if (serverManaged) {
+            client.setScreen(this);
+            return;
+        }
+        if (!ConfigLoader.savePrepared(prepared)) {
+            announce(Text.translatable("customloottables.chat.save_failed"));
+            return;
+        }
+        config = prepared.config();
+        initialJson = prepared.json();
+        if (client.getServer() != null) client.getServer().execute(() ->
+                client.getServer().getCommandManager().executeWithPrefix(
+                        client.getServer().getCommandSource().withSilent(), "reload"));
+        announce(Text.translatable("customloottables.chat.saved"));
+        client.setScreen(this);
     }
 
     @Override

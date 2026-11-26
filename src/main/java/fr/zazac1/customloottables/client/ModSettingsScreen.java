@@ -17,9 +17,6 @@ final class ModSettingsScreen extends StyledScreen {
     }
 
     @Override
-    protected boolean usesVanillaBackground() { return true; }
-
-    @Override
     protected void init() {
         int x = width / 2 - 150;
         int y = height / 2 - 54;
@@ -61,8 +58,6 @@ final class ModSettingsScreen extends StyledScreen {
         int saveY = y + 96;
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.save"), button -> close())
                 .dimensions(saveX, saveY, 200, 22).build());
-        addDrawable((ctx, mouseX, mouseY, delta) ->
-                CustomLootTableSprites.draw(ctx, CustomLootTableSprites.SAVE, saveX + 8, saveY + 3, 16, 16));
     }
 
     private void addResetButton(int x, int y, Runnable reset) {
@@ -100,6 +95,9 @@ final class ModSettingsScreen extends StyledScreen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, height / 2 - 86, ScreenStyle.TEXT);
+        context.drawCenteredTextWithShadow(textRenderer,
+                Text.translatable("customloottables.settings.preload_hint"),
+                width / 2, height / 2 + 26, ScreenStyle.MUTED);
     }
 
     @Override public void close() { client.setScreen(parent); }

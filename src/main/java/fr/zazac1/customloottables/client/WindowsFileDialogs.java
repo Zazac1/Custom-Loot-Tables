@@ -4,6 +4,7 @@ import fr.zazac1.customloottables.CustomLootTablesMod;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.resource.language.I18n;
 import org.lwjgl.PointerBuffer;
+import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
@@ -19,25 +20,43 @@ final class WindowsFileDialogs {
 
     static void saveJson(String filename, Consumer<Path> selected, Consumer<String> failed) {
         run(I18n.translate("customloottables.file_dialog.save_title"),
-                Path.of(initialDirectory(), filename).toString(), true, selected, failed);
+                Path.of(initialDirectory(), filename).toString(), true, "*.json",
+                I18n.translate("customloottables.file_dialog.filter"), selected, failed);
+    }
+
+    static void saveZip(String filename, Consumer<Path> selected, Consumer<String> failed) {
+        run(I18n.translate("customloottables.file_dialog.datapack_title"),
+                Path.of(initialDirectory(), filename).toString(), true, "*.zip",
+                I18n.translate("customloottables.file_dialog.zip_filter"), selected, failed);
     }
 
     private static void run(String title, String defaultPath, boolean save,
                             Consumer<Path> selected, Consumer<String> failed) {
+        run(title, defaultPath, save, "*.json",
+                I18n.translate("customloottables.file_dialog.filter"), selected, failed);
+    }
+
+    private static void run(String title, String defaultPath, boolean save,
+                            String pattern, String filterDescription,
+                            Consumer<Path> selected, Consumer<String> failed) {
         Thread thread = new Thread(() -> {
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                PointerBuffer filters = stack.pointers(stack.UTF8("*.json"));
+                PointerBuffer filters = stack.pointers(stack.UTF8(pattern));
                 String result = save
                         ? TinyFileDialogs.tinyfd_saveFileDialog(title, defaultPath, filters,
-                        I18n.translate("customloottables.file_dialog.filter"))
+                        filterDescription)
                         : TinyFileDialogs.tinyfd_openFileDialog(title, defaultPath, filters,
-                        I18n.translate("customloottables.file_dialog.filter"), false);
-                if (result == null || result.isBlank()) return;
-                MinecraftClient.getInstance().execute(() -> selected.accept(Path.of(result)));
+                        filterDescription, false);
+                MinecraftClient.getInstance().execute(() -> {
+                    focusGame();
+                    if (result != null && !result.isBlank()) selected.accept(Path.of(result));
+                });
             } catch (Throwable error) {
                 CustomLootTablesMod.LOGGER.error("Native file chooser failed", error);
-                MinecraftClient.getInstance().execute(() -> failed.accept(
-                        "Could not open the file chooser: " + error.getMessage()));
+                MinecraftClient.getInstance().execute(() -> {
+                    focusGame();
+                    failed.accept("Could not open the file chooser: " + error.getMessage());
+                });
             }
         }, "CustomLootTables-NativeFileDialog");
         thread.setDaemon(true);
@@ -48,6 +67,13 @@ final class WindowsFileDialogs {
         Path home = Path.of(System.getProperty("user.home"));
         Path documents = home.resolve("Documents");
         return Files.isDirectory(documents) ? documents.toString() : home.toString();
+    }
+
+    private static void focusGame() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.getWindow() != null) {
+            GLFW.glfwFocusWindow(client.getWindow().getHandle());
+        }
     }
 
     private WindowsFileDialogs() {}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "customloottables-gametest",
+  "version": "1.0.0",
+  "name": "Custom Loot Tables Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "fr.zazac1.customloottables.gametest.RuntimeLootGameTests"
+    ]
+  },
+  "depends": {
+    "customloottables": "*",
+    "fabric-api": "*"
+  }
+}

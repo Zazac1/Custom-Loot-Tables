@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
@@ -49,20 +50,20 @@ public final class ServerNetworking {
                 sendResult(player, false, "invalid_config", "The submitted configuration is invalid.");
                 return;
             }
-            List<String> problems;
+            ConfigLoader.PreparedSave prepared;
             try {
-                problems = ConfigLoader.validate(config);
+                prepared = ConfigLoader.prepareForSave(config);
             } catch (RuntimeException error) {
                 CustomLootTablesMod.LOGGER.error("Could not validate a proposed server configuration", error);
                 sendResult(player, false, "validation_failed",
                         "The server could not validate this configuration.");
                 return;
             }
-            if (!problems.isEmpty()) {
-                sendResult(player, false, "invalid_config", problems.getFirst());
+            if (!prepared.problems().isEmpty()) {
+                sendResult(player, false, "invalid_config", prepared.problems().getFirst());
                 return;
             }
-            if (!ConfigLoader.saveAndInvalidate(config)) {
+            if (!ConfigLoader.savePrepared(prepared)) {
                 sendResult(player, false, "write_failed",
                         "The server could not write its configuration to disk.");
                 return;
@@ -81,7 +82,7 @@ public final class ServerNetworking {
 
         ServerPlayNetworking.registerGlobalReceiver(LootTablePreviewRequestPayload.ID, (payload, context) -> {
             if (!context.player().hasPermissionLevel(2)
-                    || !ServerPlayNetworking.canSend(context.player(), LootTablePreviewPayload.ID)) return;
+                    || !canSend(context.player(), LootTablePreviewPayload.ID)) return;
             try {
                 LootTablePreview preview = LootTablePreviewService.preview(payload.tableId());
                 String json = LootTablePreviewService.toJson(preview);
@@ -97,7 +98,7 @@ public final class ServerNetworking {
 
     private static int openEditor(ServerCommandSource source) throws CommandSyntaxException {
         ServerPlayerEntity player = source.getPlayerOrThrow();
-        if (!ServerPlayNetworking.canSend(player, OpenEditorPayload.ID)) {
+        if (!canSend(player, OpenEditorPayload.ID)) {
             source.sendError(Text.translatable("customloottables.chat.client_required"));
             return 0;
         }
@@ -107,7 +108,7 @@ public final class ServerNetworking {
     }
 
     private static void sendEditor(ServerPlayerEntity player) {
-        if (!player.hasPermissionLevel(2) || !ServerPlayNetworking.canSend(player, OpenEditorPayload.ID)) return;
+        if (!player.hasPermissionLevel(2) || !canSend(player, OpenEditorPayload.ID)) return;
         ConfigLoader.invalidate();
         EditorData data = new EditorData(ConfigLoader.copy(ConfigLoader.get()), LootTableInjector.loadedTableIds(),
                 WorldLootTableAssignments.activeWorldId(), WorldLootTableAssignments.activeWorldName());
@@ -120,7 +121,7 @@ public final class ServerNetworking {
     }
 
     private static void sendResult(ServerPlayerEntity player, boolean saved, String code, String message) {
-        if (!ServerPlayNetworking.canSend(player, SaveResultPayload.ID)) return;
+        if (!canSend(player, SaveResultPayload.ID)) return;
         String safeMessage = message == null ? "" : message;
         if (safeMessage.length() > 1_500) safeMessage = safeMessage.substring(0, 1_500) + "…";
         ServerPlayNetworking.send(player,
@@ -128,6 +129,16 @@ public final class ServerNetworking {
     }
 
     private record SaveResult(boolean saved, String code, String message) {}
+
+    /** Fake players and vanilla clients can have no usable play-network channel. */
+    private static <T extends CustomPayload> boolean canSend(ServerPlayerEntity player, CustomPayload.Id<T> id) {
+        if (player == null) return false;
+        try {
+            return ServerPlayNetworking.canSend(player, id);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
 
     private ServerNetworking() {}
 }

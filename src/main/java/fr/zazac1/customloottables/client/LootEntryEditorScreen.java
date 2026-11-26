@@ -42,6 +42,17 @@ final class LootEntryEditorScreen extends StyledScreen {
         weightField = numberField(left, 88, 78, draft.weight);
         minField = numberField(left + 91, 88, 78, draft.min_count);
         maxField = numberField(left + 182, 88, 78, draft.max_count);
+        weightField.setChangedListener(value -> draft.weight = parse(value, 1, 10_000));
+        minField.setChangedListener(value -> {
+            draft.min_count = parse(value, 1, 99);
+            int typedMaximum = parse(maxField.getText(), 1, 99);
+            draft.max_count = Math.max(draft.min_count, typedMaximum);
+            if (typedMaximum < draft.min_count) {
+                maxField.setText(Integer.toString(draft.min_count));
+            }
+        });
+        maxField.setChangedListener(value ->
+                draft.max_count = Math.max(draft.min_count, parse(value, 1, 99)));
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.cancel"),
                 button -> close()).dimensions(width / 2 - 104, height - 28, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.save"),
@@ -91,7 +102,11 @@ final class LootEntryEditorScreen extends StyledScreen {
     }
 
     private static int parse(TextFieldWidget field, int min, int max) {
-        try { return Math.max(min, Math.min(max, Integer.parseInt(field.getText()))); }
+        return parse(field.getText(), min, max);
+    }
+
+    private static int parse(String value, int min, int max) {
+        try { return Math.max(min, Math.min(max, Integer.parseInt(value))); }
         catch (NumberFormatException ignored) { return min; }
     }
 
