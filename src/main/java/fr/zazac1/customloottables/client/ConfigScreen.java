@@ -30,7 +30,6 @@ public final class ConfigScreen extends StyledScreen {
     private final Screen parent;
     private ModConfig config;
     private final List<String> loadedTableIds;
-    private final List<String> catalogTableIds;
     private final boolean serverManaged;
     /** Pause-menu and server-command editors must stay scoped to the running world. */
     private final boolean targetLocked;
@@ -42,6 +41,7 @@ public final class ConfigScreen extends StyledScreen {
     private boolean savePending;
     private long modelRevision;
     private long combinedCatalogRevision = -1L;
+    private long combinedPreloadRevision = -1L;
     private List<String> combinedCatalogCache = List.of();
     private Map<String, PreBulkTable> preBulkTables;
     private List<BulkLootTableState> preBulkStates;
@@ -59,7 +59,6 @@ public final class ConfigScreen extends StyledScreen {
         this.parent = parent;
         this.config = ConfigLoader.copy(config);
         this.loadedTableIds = loadedTableIds == null ? new ArrayList<>() : new ArrayList<>(loadedTableIds);
-        this.catalogTableIds = ClientInit.catalog(this.loadedTableIds, this.config.preload_loot_tables_on_startup);
         this.serverManaged = serverManaged;
         this.targetLocked = targetLocked;
         this.activeWorldId = activeWorldId == null ? "" : activeWorldId;
@@ -212,17 +211,19 @@ public final class ConfigScreen extends StyledScreen {
     ModConfig config() { return config; }
     List<String> loadedTableIds() { return loadedTableIds; }
     List<String> catalogTableIds() {
-        if (combinedCatalogRevision == modelRevision) return combinedCatalogCache;
-        ArrayList<String> ids = new ArrayList<>(catalogTableIds);
+        long preloadRevision = ClientInit.catalogRevision();
+        if (combinedCatalogRevision == modelRevision && combinedPreloadRevision == preloadRevision) return combinedCatalogCache;
+        ArrayList<String> ids = new ArrayList<>(ClientInit.catalog(loadedTableIds, config.preload_loot_tables_on_startup));
         config.global_config.loot_tables.stream().map(table -> table.id).forEach(ids::add);
         config.world_configs.values().stream().flatMap(target -> target.loot_tables.stream())
                 .map(table -> table.id).forEach(ids::add);
         combinedCatalogCache = ids.stream().filter(id -> id != null && !id.isBlank())
                 .distinct().sorted().toList();
         combinedCatalogRevision = modelRevision;
+        combinedPreloadRevision = preloadRevision;
         return combinedCatalogCache;
     }
-    long modelRevision() { return modelRevision; }
+    long modelRevision() { return modelRevision + ClientInit.catalogRevision(); }
     String previewContextKey() {
         return targetWorldId + '\u0000' + initialJson.hashCode() + '\u0000' + modelRevision;
     }

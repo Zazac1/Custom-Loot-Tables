@@ -85,3 +85,10 @@ The same regression now verifies that a legacy table with five rolls retains fiv
 The workspace audit is recorded in `validation/results/functional-parity-audit.md` at the multi-version workspace root. Multiplayer permission interactions, native chooser cancellation/focus and every screen/GUI scale still require in-game review.
 
 The export regressions also distinguish a sequence function from a sequence loot entry when converting to the 26.3 modifier schema.
+
+
+## Pre-world mod-resource discovery (1.2.6)
+
+The JUnit suite verifies arbitrary/deep loot-table IDs, native data-folder names, packaged archives, nested archives, virtual/exploded development roots, item tags, duplicate origins and recovery after a failed index. Separate tests verify that publication occurs on the client executor, cancellation rejects queued completions, the newest request wins and failures preserve the default catalogue.
+
+The native client validation additionally verifies the real loader origins on the title screen, nested/tag/enchantment previews, bulk indexing and refresh of an already-created editor after disabling/re-enabling startup preload. `gradlew runClient -PresourceDiscoveryValidation` must print `CLT_DISCOVERY_CLIENT_PASS:` and exit successfully. It uses isolated settings/configuration in `build/discovery-validation`, asserts that no world/server is opened and opens the real editor. Run the final `gradlew build` without this flag; validation fixtures/classes are excluded from release JARs.

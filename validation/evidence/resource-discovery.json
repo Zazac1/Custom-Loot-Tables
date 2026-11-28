@@ -1,0 +1,38 @@
+{
+  "variant": "Forge_1.19.2",
+  "version": "1.2.6+1.19.2",
+  "status": "PASS",
+  "verified_at": "2026-11-28T19:05:46.996176+00:00",
+  "unit_tests": {
+    "tests": 116,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "artifact_sha256": "9521166ec7ea732757b226550a5a36f9554bdbce562d0ab24378144dc0a2e345",
+  "production_fixtures_excluded": true,
+  "build_command": "gradlew build",
+  "native_data_paths": [
+    "loot_tables",
+    "tags/items"
+  ],
+  "native_client": {
+    "status": "PASS",
+    "world_opened": false,
+    "marker": "CLT_DISCOVERY_CLIENT_PASS: actual mod origins, arbitrary tables, nested/tag/enchantment previews, bulk index, preload toggle and live editor refresh; catalog=1068",
+    "log_sha256": "8be43fd6cacb9c477806fa1f8a816b23de6896c263c34b62041ba570b14128ec",
+    "command": "gradlew runClient -PresourceDiscoveryValidation",
+    "checks": [
+      "actual loader origins at title screen",
+      "arbitrary nested table IDs",
+      "nested loot preview",
+      "item-tag preview",
+      "loot-function enchantment catalogue before a world",
+      "bulk item index",
+      "preload disabled then enabled",
+      "catalogue refresh in an already-open editor"
+    ]
+  },
+  "resource_index_cases": 6,
+  "async_publication_cases": 4
+}
