@@ -2,6 +2,8 @@
 
 ## 1.2.6+26.1.2
 
+- Add a main-menu logo shortcut when Mod Menu is absent; stack it 24 pixels above Custom Recipe when both mods are installed.
+
 - Preserve composed sequence functions when exporting to Minecraft 26.3, while still converting sequence loot entries correctly.
 
 - Preserve legacy table roll counts in the runtime pool provider and exported datapack.
