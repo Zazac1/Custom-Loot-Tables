@@ -83,3 +83,5 @@ During manual review, check Import, Export and Recover backup at smaller GUI hei
 The same regression now verifies that a legacy table with five rolls retains five rolls in its effective pool and exported datapack. Bulk-state, bulk-editing, map parsing and configuration-share/export tests use the reference behaviour contracts. The disk-safety tests remain part of every build.
 
 The workspace audit is recorded in `validation/results/functional-parity-audit.md` at the multi-version workspace root. Multiplayer permission interactions, native chooser cancellation/focus and every screen/GUI scale still require in-game review.
+
+The export regressions also distinguish a sequence function from a sequence loot entry when converting to the 26.3 modifier schema.
