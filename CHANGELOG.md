@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.6+26.2
+
+- Release the validated Fabric 26.2 reference build alongside Fabric 1.21.1 with the same latest configuration-safety fixes.
+- Verified 143 unit tests, both dedicated-server GameTests and the client editor GameTest.
+
 ## 1.2.5+26.2
 
 - Ported the Fabric 1.21.1 configuration safeguards to Minecraft 26.2. Saves use a verified temporary file, keep the previous configuration, and maintain a last-known-good recovery copy and a rotating history.

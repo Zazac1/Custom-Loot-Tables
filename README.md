@@ -2,7 +2,7 @@
 
 Custom Loot Tables adds an in-game editor for managing Minecraft, mod and datapack loot tables.
 
-## Version 1.2.5
+## Version 1.2.6
 
 Configuration saves retain a previous version, a last-known-good copy and a rotating backup history.
 Use **Recover backup** to merge missing tables and bulk changes into the current draft. Complete JSON
