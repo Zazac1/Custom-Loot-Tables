@@ -1,0 +1,112 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base { archivesName = project.mod_id }
+
+sourceSets {
+    // Development-only server helper. It is loaded by runServer but is never
+    // included in the production JAR.
+    testmod {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+repositories {
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/releases/' }
+    mavenCentral()
+}
+
+loom {
+    mods {
+        "${project.mod_id}" { sourceSet sourceSets.main }
+        "${project.mod_id}-test-support" { sourceSet sourceSets.testmod }
+    }
+    runs {
+        client { runDir = 'run-client' }
+        server {
+            runDir = 'run-server'
+            source sourceSets.testmod
+        }
+        // Isolated server smoke test: the normal development directory intentionally contains
+        // external integration mods, which must not decide whether CLT itself can boot headlessly.
+        cleanServer {
+            server()
+            runDir = 'run-server-clean'
+            source sourceSets.testmod
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    // The local integration-test mods directory contains Custom Recipe, whose metadata still
+    // hard-depends on Mod Menu. Keep Mod Menu out of production/server runtime while satisfying
+    // Fabric Loader's JUnit environment.
+    testRuntimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+    // Minecraft 26.3 no longer bundles LWJGL's TinyFD module. Keep the same
+    // native JSON open/save dialogs by nesting the matching LWJGL module and
+    // its platform libraries in the production mod.
+    implementation include("org.lwjgl:lwjgl-tinyfd:3.4.3")
+    [
+        'natives-windows', 'natives-windows-arm64',
+        'natives-linux', 'natives-linux-arm64', 'natives-linux-ppc64le',
+        'natives-macos', 'natives-macos-arm64'
+    ].each { classifier ->
+        runtimeOnly "org.lwjgl:lwjgl-tinyfd:3.4.3:${classifier}"
+        include "org.lwjgl:lwjgl-tinyfd:3.4.3:${classifier}"
+    }
+
+    // Fabric Loader's JUnit bridge starts tests with the same transformed
+    // Minecraft classes used by the mod, so registry-dependent code is safe to test.
+    testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+}
+
+// Runs the high-risk port paths inside a real Minecraft client/server. These
+// sources and resources are development-only and never enter the published JAR.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "${project.mod_id}-gametest"
+        enableGameTests = true
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 25 }
+
+test {
+    useJUnitPlatform()
+}
+
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+
+jar {
+    from('LICENSE') { rename { "${it}_${project.mod_id}" } }
+}
+
+publishing {
+    publications {
+        create('mavenJava', MavenPublication) {
+            artifactId = project.mod_id
+            from components.java
+        }
+    }
+    repositories {}
+}
