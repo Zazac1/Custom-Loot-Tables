@@ -2,9 +2,9 @@
   "variant": "Fabric_1.21.11",
   "version": "1.2.6+1.21.11",
   "status": "PASS",
-  "verified_at": "2026-11-28T19:57:05.173570+00:00",
+  "verified_at": "2026-11-28T21:45:54.851173+00:00",
   "source_sha256": "6816bf95c6fe1ea4af7b41f687f39e0ea9ec4e4a5c5fd63e0b6757bd1be3f9dc",
-  "artifact_sha256": "94d4d854fe9ed6c778f2bb37dbed4a6035d89b1bb0dc6267fffd3da5e52c3307",
+  "artifact_sha256": "854b274f8810e0008b4f159907108d44ee5de8fa7b00b41a683257bb4a1a046c",
   "unit_tests": {
     "tests": 140,
     "failures": 0,
@@ -15,8 +15,8 @@
     {
       "case": "recipes",
       "status": "PASS",
-      "marker": "[20:30:02] [customloottables-title-button-validation/INFO] (Minecraft) [STDOUT]: CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=false; native widgets, correct separation, editor target selection and return",
-      "log_sha256": "83f0c0e7ec329be8c6a1f8c68a9ab7499de72ef95890e5eabbb275e3a337091b"
+      "marker": "[21:42:40] [customloottables-title-button-validation/INFO] (Minecraft) [STDOUT]: CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=false; native widgets, correct separation, editor target selection and return",
+      "log_sha256": "d136faf3fa1637066a335ea3f9e375332209f591b05aa1d038f7868d7e002309"
     }
   ],
   "custom_recipe_version": "1.5.3+1.21.11",

@@ -2,6 +2,11 @@
 
 ## 1.2.6+1.21.11
 
+- Preserve custom-item NBT/components, original enchantments and source functions when editing existing pools.
+
+- Keep every condition field accessible through pagination on compact windows; fit bulk actions, map settings and enchantment weights within the screen.
+- Avoid an invalid clipping area when table-ID autocomplete has no suggestions.
+
 - Add a main-menu logo shortcut when Mod Menu is absent; stack it 24 pixels above Custom Recipe when both mods are installed.
 
 - Preserve composed sequence functions when exporting to Minecraft 26.3, while still converting sequence loot entries correctly.
