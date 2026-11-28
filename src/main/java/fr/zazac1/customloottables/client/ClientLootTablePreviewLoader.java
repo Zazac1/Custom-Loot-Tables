@@ -9,8 +9,8 @@ import net.minecraft.server.packs.resources.Resource;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.concurrent.ConcurrentHashMap;
+import fr.zazac1.customloottables.CustomLootTablesMod;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,9 +19,9 @@ import java.util.jar.JarFile;
 
 /** Same title-screen resource fallback used by Custom Recipe's vanilla browser. */
 final class ClientLootTablePreviewLoader {
-    private static final Map<String, Optional<String>> RESOURCE_CACHE = new HashMap<>();
-    private static final Set<Path> MOD_ARCHIVES = new HashSet<>();
-    private static boolean archivesCollected;
+    private static final Map<String, Optional<String>> RESOURCE_CACHE = new ConcurrentHashMap<>();
+    private static final ModLootResourceIndex MOD_RESOURCES = new ModLootResourceIndex("loot_table");
+    private static volatile boolean resourcesCollected;
 
     static LootTablePreview load(String id) {
         return LootTablePreviewParser.parse(id, resourceReader());
@@ -31,23 +31,21 @@ final class ClientLootTablePreviewLoader {
         return LootTablePreviewParser.parseForSimulation(id, resourceReader());
     }
 
-    static Optional<String> lootTableIdFromResourcePath(String path) {
-        if (path == null) return Optional.empty();
-        String normalized = path.replace('\\', '/');
-        String[] parts = normalized.split("/");
-        if (parts.length < 4 || !"data".equals(parts[0]) || !"loot_table".equals(parts[2])
-                || !normalized.endsWith(".json")) return Optional.empty();
-        String namespace = parts[1];
-        int prefixLength = "data/".length() + namespace.length() + "/loot_table/".length();
-        String tablePath = normalized.substring(prefixLength, normalized.length() - ".json".length());
-        Identifier id = Identifier.tryParse(namespace + ":" + tablePath);
-        return id == null ? Optional.empty() : Optional.of(id.toString());
+    static Optional<String> lootTableIdFromResourcePath(String path) { return MOD_RESOURCES.lootTableId(path); }
+
+    static List<String> discoverLootTableIds() {
+        collectModResources(true);
+        return MOD_RESOURCES.lootTableIds();
     }
 
     private static LootTablePreviewParser.ResourceReader resourceReader() {
         return new LootTablePreviewParser.ResourceReader() {
             @Override public Optional<String> lootTable(String tableId) { return read(tableId, "loot_table"); }
             @Override public Optional<String> itemTag(String tagId) { return read(tagId, "tags/item"); }
+            @Override public List<String> enchantmentOptions(String selector, String itemId,
+                                                              boolean onlyCompatible) {
+                return EnchantmentEditorScreen.lootFunctionEnchantments(selector, itemId, onlyCompatible);
+            }
         };
     }
 
@@ -55,6 +53,7 @@ final class ClientLootTablePreviewLoader {
         Identifier parsed = Identifier.tryParse(id);
         if (parsed == null) return Optional.empty();
         String resourcePath = folder + "/" + parsed.getPath() + ".json";
+        collectModResources();
         String cacheKey = parsed.getNamespace() + ":" + resourcePath;
         return RESOURCE_CACHE.computeIfAbsent(cacheKey, ignored -> readUncached(parsed.getNamespace(), resourcePath));
     }
@@ -69,17 +68,15 @@ final class ClientLootTablePreviewLoader {
             }
         } catch (Exception ignored) {}
 
-        String jarPath = "data/" + namespace + "/" + resourcePath;
-        try (JarFile jar = minecraftJar(client)) {
-            Optional<String> found = readJar(jar, jarPath);
-            if (found.isPresent()) return found;
-        } catch (Exception ignored) {}
-
-        collectModArchives();
-        for (Path archive : MOD_ARCHIVES) try (JarFile jar = new JarFile(archive.toFile())) {
-            Optional<String> found = readJar(jar, jarPath);
-            if (found.isPresent()) return found;
-        } catch (Exception ignored) {}
+        try {
+            Optional<String> indexed = MOD_RESOURCES.read(namespace, resourcePath);
+            if (indexed.isPresent()) return indexed;
+        } catch (java.io.IOException error) {
+            CustomLootTablesMod.LOGGER.warn("Could not read mod loot resource {}:{}", namespace, resourcePath, error);
+        }
+        if ("minecraft".equals(namespace)) try (JarFile jar = minecraftJar(client)) {
+            return readJar(jar, "data/" + namespace + "/" + resourcePath);
+        } catch (Exception ignored) { }
         return Optional.empty();
     }
 
@@ -99,22 +96,23 @@ final class ClientLootTablePreviewLoader {
         return Files.isRegularFile(path) ? new JarFile(path.toFile()) : null;
     }
 
-    private static void collectModArchives() {
-        if (archivesCollected) return;
-        archivesCollected = true;
-        for (var mod : ModList.get().getMods()) {
+    private static void collectModResources() { collectModResources(false); }
+
+    private static synchronized void collectModResources(boolean retryFailedOrigins) {
+        if (resourcesCollected && !retryFailedOrigins) return;
+        ModList mods = ModList.get();
+        if (mods == null) return;
+        for (var mod : mods.getMods()) {
             try {
-                Path normalized = mod.getOwningFile().getFile().getFilePath().toAbsolutePath().normalize();
-                if (Files.isRegularFile(normalized) && normalized.getFileName().toString().endsWith(".jar")) {
-                    MOD_ARCHIVES.add(normalized);
-                }
-            } catch (RuntimeException ignored) {
-                // Synthetic and nested development mods may not expose one archive.
+                Path origin = mod.getOwningFile().getFile().getFilePath();
+                MOD_RESOURCES.indexOrigin(origin);
+            } catch (java.io.IOException | RuntimeException error) {
+                CustomLootTablesMod.LOGGER.warn("Could not index a mod's pre-world loot resources", error);
             }
         }
+        RESOURCE_CACHE.clear();
+        resourcesCollected = true;
     }
 
     private ClientLootTablePreviewLoader() {}
 }
-
-

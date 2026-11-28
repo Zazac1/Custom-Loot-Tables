@@ -1,0 +1,38 @@
+{
+  "variant": "NeoForge_1.21.11",
+  "version": "1.2.6+1.21.11",
+  "status": "PASS",
+  "verified_at": "2026-11-28T19:05:47.038511+00:00",
+  "unit_tests": {
+    "tests": 153,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "artifact_sha256": "fb3ed3861b512f7b2a181a8d7356d0b5220ebbc4457deeb3cec1e2b002af8cc8",
+  "production_fixtures_excluded": true,
+  "build_command": "gradlew build",
+  "native_data_paths": [
+    "loot_table",
+    "tags/item"
+  ],
+  "native_client": {
+    "status": "PASS",
+    "world_opened": false,
+    "marker": "CLT_DISCOVERY_CLIENT_PASS: actual mod origins, arbitrary tables, nested/tag/enchantment previews, bulk index, preload toggle and live editor refresh; catalog=1326",
+    "log_sha256": "1c38354c93329fa6303c15a2ba796df4c714557f1bc1c7feefc977bbf9d5d94e",
+    "command": "gradlew runClient -PresourceDiscoveryValidation",
+    "checks": [
+      "actual loader origins at title screen",
+      "arbitrary nested table IDs",
+      "nested loot preview",
+      "item-tag preview",
+      "loot-function enchantment catalogue before a world",
+      "bulk item index",
+      "preload disabled then enabled",
+      "catalogue refresh in an already-open editor"
+    ]
+  },
+  "resource_index_cases": 6,
+  "async_publication_cases": 4
+}
