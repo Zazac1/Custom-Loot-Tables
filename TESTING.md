@@ -104,3 +104,7 @@ Server scenarios cover 13 configured vanilla/datapack tables, append/replace/emp
 The client harness opens 34 screens/preset variants at 320×240 and 640×360 GUI sizes, renders screenshots, verifies visible control bounds, exercises bulk undo and checks native enchantment compatibility. Screenshots are saved in `build/runtime-validation-client/screenshots`; runtime logs and results are in `build/reports/runtime-validation-*`.
 
 These checks supplement the manual multiplayer permission, native file chooser and external-mod compatibility review above. The backport uses 1.16 registries and game content; it does not add Minecraft items or structures introduced in later releases. Vanilla datapack export reports features that require the mod rather than changing their meaning.
+
+## Main-menu shortcut
+
+Without Mod Menu, check the 20x20 logo button at `(width - 28, height - 40)`. With Custom Recipe also installed, Custom Loot Tables moves to `height - 64`, leaving a four-pixel gap above the recipe button. Clicking opens the local global editor with target selection unlocked; closing returns to the title screen. Resize the window and confirm both buttons remain clickable. With Mod Menu installed, this shortcut is absent and its existing configuration entry still opens the editor. Pause-menu placement remains `height - 28` alone or `height - 52` with Custom Recipe.

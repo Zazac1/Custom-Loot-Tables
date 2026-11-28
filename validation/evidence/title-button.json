@@ -1,0 +1,40 @@
+{
+  "variant": "Forge_1.16.5",
+  "version": "1.2.6+1.16.5",
+  "status": "PASS",
+  "verified_at": "2026-11-28T19:57:06.436743+00:00",
+  "source_sha256": "f9e2f49eb9affb8850d98d213c33cb85df0960289920872537aae5971fdb1ce4",
+  "artifact_sha256": "65064d02d9367a433f7c8386eb33f581c4306a13af1f767967ade28741c7acec",
+  "unit_tests": {
+    "tests": 153,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_client_checks": [
+    {
+      "case": "recipes",
+      "status": "PASS",
+      "marker": "[20:56:13] [customloottables-title-button-validation/INFO] [STDOUT/]: [fr.zazac1.customloottables.validation.TitleButtonValidation:lambda$start$3:42]: CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=false; native widgets, correct separation, editor target selection and return",
+      "log_sha256": "6dd87e63e67d130b6be35a19ec7d99c4ff11509d936b953189966da097fc090b"
+    }
+  ],
+  "custom_recipe_version": "1.5.3+1.16.5",
+  "custom_recipe_artifact_sha256": "869d23ad91520f8622c9516cf9b466648fd7d637a9c4c90f9799df8c6ac6ca81",
+  "native_recipe_dependencies": [
+    {
+      "file": "cloth-config-forge-4.17.132_mapped_official_1.16.5.jar",
+      "sha256": "275dcedd67adf40335cc79937c7f7dba71191774dd3d19879a6ff3e8a846c309"
+    }
+  ],
+  "layout": {
+    "x_from_right": 28,
+    "button_size": 20,
+    "bottom_without_recipe": 40,
+    "bottom_with_recipe": 64,
+    "gap": 4,
+    "hidden_with_modmenu": true
+  },
+  "pause_menu_unchanged": true,
+  "validation_helpers_excluded": true
+}

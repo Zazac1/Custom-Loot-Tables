@@ -9,7 +9,7 @@
     "LootTableReloadMixin"
   ],
   "client": [
-    "client.GameMenuScreenMixin",
+    "client.GameMenuScreenMixin", "client.TitleScreenMixin",
     "client.ChatInputSuggestorAccessor"
   ],
   "injectors": {

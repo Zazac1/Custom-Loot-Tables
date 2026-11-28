@@ -2,6 +2,8 @@
 
 ## 1.2.6+1.16.5
 
+- Add a main-menu logo shortcut when Mod Menu is absent; stack it 24 pixels above Custom Recipe when both mods are installed.
+
 - Complete the reference editor workflow: indexed bulk search, indirect source tables, exclusions and restoration of the state before the last bulk change.
 - Add the searchable vanilla/modded enchantment catalogue, item compatibility filters, warnings and independent chance/level weights.
 - Cache the item palette and load Custom Recipes metadata without eagerly constructing stacks; discover mod tables from archives and development folders before opening a world.
