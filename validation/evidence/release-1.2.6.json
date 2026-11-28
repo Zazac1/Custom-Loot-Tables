@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "validated_at": "2026-11-28T21:46:10.089840+00:00",
+  "version": "1.2.6+26.1.2",
+  "variant": "Fabric_26.1.2",
+  "unit_tests": {
+    "tests": 140,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "source_tree_sha256": "9f7b97f31d46ab3c38dc73fa37e824fd5f6f2d4d2ce4c0599ea9bb951fb15393",
+  "artifact_sha256": "3a300fc79ef98c4a54e0add796cf59f9c554c50625293369f5ccbf8ec6a767ca",
+  "native_client": {
+    "screens_and_presets": 34,
+    "render_and_bounds_checks": 70,
+    "physical_window_sizes": [
+      [
+        640,
+        480
+      ],
+      [
+        1280,
+        720
+      ]
+    ],
+    "gui_scale": 2,
+    "partner": "matching Custom Recipe 1.5.3",
+    "log_sha256": "bb33e52431c0d0591da0ec9463757fd2787eca49ba787694be081f62fdedff72"
+  },
+  "live_server": {
+    "status": "PASS",
+    "covers": "reload, configured loot and original-table restoration"
+  },
+  "logs": "Full logs and the cross-version drivers are retained in the shared workspace validation/release folder."
+}
