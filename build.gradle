@@ -81,3 +81,16 @@ jar {
 
 publishing { publications { mavenJava(MavenPublication) { artifact jar } } }
 
+
+
+// Opt-in native title-screen tests use isolated settings/configuration and never enter a world.
+if (project.hasProperty('resourceDiscoveryValidation')) {
+    sourceSets.main.java.srcDir 'validation/src/main/java'
+    sourceSets.main.resources.srcDir 'validation/discovery-resources'
+    runs.configureEach {
+        systemProperty 'customloottables.discoveryValidation', 'true'
+        systemProperty 'customloottables.testConfigDir', project.file('build/discovery-validation/config').absolutePath
+        workingDirectory project.layout.projectDirectory.dir('build/discovery-validation')
+    }
+}
+jar { exclude 'fr/zazac1/customloottables/validation/**', 'data/clt_discovery/**' }
