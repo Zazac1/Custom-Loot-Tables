@@ -2,6 +2,8 @@
 
 ## 1.2.6+1.20.1
 
+- Add a main-menu logo shortcut when Mod Menu is absent; stack it 24 pixels above Custom Recipe when both mods are installed.
+
 - Use the native loot_tables and tags/items folders for pre-world discovery and previews; verify arbitrary tables, nested sources and item tags from directories and archives.
 
 

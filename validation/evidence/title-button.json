@@ -1,0 +1,35 @@
+{
+  "variant": "Fabric_1.20.1",
+  "version": "1.2.6+1.20.1",
+  "status": "PASS",
+  "verified_at": "2026-11-28T19:57:04.463897+00:00",
+  "source_sha256": "404059c9906459653ac0a12e91960aad7fa3064b0f519a056c8676d778cb5bac",
+  "artifact_sha256": "a8cb8501719068d683ef6199b45fbf2413353acc607ec6276bb51a815fd05b96",
+  "unit_tests": {
+    "tests": 157,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_client_checks": [
+    {
+      "case": "recipes",
+      "status": "PASS",
+      "marker": "[20:25:27] [customloottables-title-button-validation/INFO] (Minecraft) [STDOUT]: CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=false; native widgets, correct separation, editor target selection and return",
+      "log_sha256": "4f84e1ca4d7ee61c6cf2bc2df402828992ddf266543c165f479fd138cc3d9012"
+    }
+  ],
+  "custom_recipe_version": "1.5.3+1.20.1",
+  "custom_recipe_artifact_sha256": "095b21db8a6d06aa84837ae5b9c8cee35a4283bb81ce3c428d6aeea25cf89a1e",
+  "native_recipe_dependencies": [],
+  "layout": {
+    "x_from_right": 28,
+    "button_size": 20,
+    "bottom_without_recipe": 40,
+    "bottom_with_recipe": 64,
+    "gap": 4,
+    "hidden_with_modmenu": true
+  },
+  "pause_menu_unchanged": true,
+  "validation_helpers_excluded": true
+}
