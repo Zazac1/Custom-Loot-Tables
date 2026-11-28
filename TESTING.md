@@ -85,3 +85,5 @@ The same regression now verifies that a legacy table with five rolls retains fiv
 `ModernExportParityTest` checks that changing the count of a modern entry preserves its unrelated smelting modifier in the exported datapack.
 
 The workspace audit is recorded in `validation/results/functional-parity-audit.md` at the multi-version workspace root. Multiplayer permission interactions, native chooser cancellation/focus and every screen/GUI scale still require in-game review.
+
+The export regressions also distinguish a sequence function from a sequence loot entry when converting to the 26.3 modifier schema.
