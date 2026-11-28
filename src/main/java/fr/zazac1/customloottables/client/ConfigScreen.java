@@ -106,14 +106,19 @@ public final class ConfigScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        ConfigLoader.RecoveryPreview recovery = recoveryPreview();
         int buttonWidth = Math.min(260, width - 32);
-        int buttonHeight = 28;
-        int gap = 8;
+        int fileActionsHeight = recovery.available() ? 48 : 24;
+        int gap = height >= 30 + 28 * 6 + 8 * 5 + fileActionsHeight + 4 ? 8 : 5;
+        int buttonHeight = Math.clamp((height - 22 - gap * 5 - fileActionsHeight - 4) / 6, 16, 28);
         int x = width / 2 - buttonWidth / 2;
-        int top = Math.max(30, height / 2 - (buttonHeight * 6 + gap * 5) / 2);
+        int menuHeight = buttonHeight * 6 + gap * 5;
+        int top = Math.max(22, (height - menuHeight - fileActionsHeight) / 2);
+        int fileButtonsOffset = buttonHeight + 4;
+        int fileButtonWidth = Math.min(100, (buttonWidth - 8) / 2);
 
         addDrawable((context, mouseX, mouseY, delta) -> context.drawCenteredTextWithShadow(
-                textRenderer, title, width / 2, top - 27, ScreenStyle.TEXT));
+                textRenderer, title, width / 2, Math.max(4, top - 27), ScreenStyle.TEXT));
 
         ButtonWidget selectWorld = homeButton(x, top, buttonWidth, buttonHeight,
                 Text.translatable("customloottables.home.select_world"),
@@ -125,72 +130,69 @@ public final class ConfigScreen extends StyledScreen {
         selectWorld.active = !serverManaged && !targetLocked;
         if (!selectWorld.active) selectWorld.setTooltip(Tooltip.of(
                 Text.translatable("customloottables.home.current_world_locked")));
-        addDrawableChild(selectWorld);
         int libraryY = top + buttonHeight + gap;
-        addDrawableChild(homeButton(x, libraryY, buttonWidth, buttonHeight,
+        homeButton(x, libraryY, buttonWidth, buttonHeight,
                 Text.translatable("customloottables.home.library"), null, Items.BOOKSHELF, null,
-                button -> client.setScreen(new LootTablesScreen(this))));
+                button -> client.setScreen(new LootTablesScreen(this)));
         int createY = libraryY + buttonHeight + gap;
-        addDrawableChild(homeButton(x, createY, buttonWidth, buttonHeight,
+        homeButton(x, createY, buttonWidth, buttonHeight,
                 Text.translatable("customloottables.home.create"), null, Items.CRAFTING_TABLE, null,
-                button -> client.setScreen(new LootTableEditorScreen(this, this, null))));
+                button -> client.setScreen(new LootTableEditorScreen(this, this, null)));
         int browseY = createY + buttonHeight + gap;
-        addDrawableChild(homeButton(x, browseY, buttonWidth, buttonHeight,
+        homeButton(x, browseY, buttonWidth, buttonHeight,
                 Text.translatable("customloottables.home.default_tables"), null, Items.GRASS_BLOCK, null,
-                button -> client.setScreen(new LoadedLootTablesScreen(this))));
+                button -> client.setScreen(new LoadedLootTablesScreen(this)));
         int bulkY = browseY + buttonHeight + gap;
-        addDrawableChild(homeButton(x, bulkY, buttonWidth, buttonHeight,
+        homeButton(x, bulkY, buttonWidth, buttonHeight,
                 Text.translatable("customloottables.bulk.open"), null, Items.COMPASS, null,
-                button -> client.setScreen(new BulkLootChangesScreen(this))));
+                button -> client.setScreen(new BulkLootChangesScreen(this)));
         int saveY = bulkY + buttonHeight + gap;
-        addDrawableChild(homeButton(x, saveY, buttonWidth, buttonHeight,
+        homeButton(x, saveY, buttonWidth, buttonHeight,
                 Text.translatable("customloottables.button.save"), null, null, CustomLootTableSprites.SAVE,
-                button -> save()));
+                button -> save());
 
         ButtonWidget settings = ButtonWidget.builder(Text.empty(), button -> client.setScreen(new ModSettingsScreen(this)))
                 .tooltip(Tooltip.of(Text.translatable("customloottables.settings.open")))
                 .dimensions(width - 28, height - 28, 20, 20).build();
         addDrawableChild(settings);
-        addDrawable((context, mouseX, mouseY, delta) -> CustomLootTableSprites.draw(
-                context, CustomLootTableSprites.SETTINGS, width - 26, height - 26, 16, 16));
+        addDrawable((context, mouseX, mouseY, delta) -> {
+            CustomLootTableSprites.draw(context, CustomLootTableSprites.SETTINGS,
+                    width - 26, height - 26, 16, 16);
+        });
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.export"),
                 button -> client.setScreen(new ExportFormatScreen(this)))
                 .tooltip(Tooltip.of(Text.translatable("customloottables.tooltip.export")))
-                .dimensions(width / 2 - 104, saveY + 32, 100, 20).build());
+                .dimensions(width / 2 - 4 - fileButtonWidth, saveY + fileButtonsOffset, fileButtonWidth, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.import"),
                 button -> importAll()).tooltip(Tooltip.of(Text.translatable("customloottables.tooltip.import")))
-                .dimensions(width / 2 + 4, saveY + 32, 100, 20).build());
-        ConfigLoader.RecoveryPreview recovery = recoveryPreview();
+                .dimensions(width / 2 + 4, saveY + fileButtonsOffset, fileButtonWidth, 20).build());
         if (recovery.available()) {
-            addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.recovery.button",
-                            recovery.missingTables() + recovery.missingBulkStates()), button -> {
-                        recoverBackup();
-                        clearAndInit();
-                    })
+            Text label = Text.translatable("customloottables.recovery.button",
+                    recovery.missingTables() + recovery.missingBulkStates());
+            addDrawableChild(ButtonWidget.builder(Text.literal(ellipsize(label.getString(), buttonWidth - 12)),
+                            button -> {
+                                recoverBackup();
+                                clearAndInit();
+                            })
                     .tooltip(Tooltip.of(Text.translatable("customloottables.recovery.tooltip",
                             recovery.sourceFile())))
-                    .dimensions(width / 2 - 104, saveY + 56, 208, 20).build());
+                    .dimensions(x, saveY + fileButtonsOffset + 24, buttonWidth, 20).build());
         }
-        addDrawable((context, mouseX, mouseY, delta) -> {
-            CustomLootTableSprites.drawWorldGlobe(context, x + 12,
-                    top + Math.max(2, (buttonHeight - 16) / 2), 16, 16);
-            CustomLootTableSprites.draw(context, CustomLootTableSprites.SAVE, x + 12,
-                    saveY + Math.max(2, (buttonHeight - 16) / 2), 16, 16);
-        });
     }
 
     private ButtonWidget homeButton(int x, int y, int width, int height, Text label, Text subtitle, Item icon,
                                     Identifier texture,
                                     ButtonWidget.PressAction action) {
         ButtonWidget button = ButtonWidget.builder(Text.empty(), action).dimensions(x, y, width, height).build();
+        addDrawableChild(button);
         addDrawable((context, mouseX, mouseY, delta) -> {
             int maxTextWidth = Math.max(40, width - 68);
             String fittedLabel = ellipsize(label.getString(), maxTextWidth);
-            int labelY = subtitle == null ? y + 10 : y + 4;
+            int labelY = subtitle == null ? y + (height - 8) / 2 : y + Math.max(0, (height - 18) / 2);
             context.drawCenteredTextWithShadow(textRenderer, fittedLabel, this.width / 2, labelY,
                     button.active ? ScreenStyle.TEXT : 0xFF777777);
             if (subtitle != null) context.drawCenteredTextWithShadow(textRenderer,
-                    ellipsize(subtitle.getString(), maxTextWidth), this.width / 2, y + 15,
+                    ellipsize(subtitle.getString(), maxTextWidth), this.width / 2, labelY + 10,
                     button.active ? ScreenStyle.MUTED : 0xFF666666);
             if (icon != null) context.drawItem(new ItemStack(icon), x + 12, y + Math.max(2, (height - 16) / 2));
             else if (texture != null) CustomLootTableSprites.draw(context, texture,
@@ -484,6 +486,15 @@ public final class ConfigScreen extends StyledScreen {
         copy.global_library_source_id = null;
         tables().add(copy);
         markModelChanged();
+    }
+
+    void exportShareFile() {
+        WindowsFileDialogs.saveJson("customloottables-backup.json", path -> {
+            try {
+                ConfigLoader.exportTo(config, path);
+                announce(Text.translatable("customloottables.chat.exported"));
+            } catch (IOException error) { reportFileError(error); }
+        }, detail -> announce(Text.literal("[Custom Loot Tables] " + detail)));
     }
 
     private void importAll() {

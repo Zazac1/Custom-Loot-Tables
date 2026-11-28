@@ -70,9 +70,14 @@ final class WindowsFileDialogs {
     }
 
     private static void focusGame() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.getWindow() != null) {
-            GLFW.glfwFocusWindow(client.getWindow().getHandle());
+        try {
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client != null && client.getWindow() != null) {
+                GLFW.glfwShowWindow(client.getWindow().getHandle());
+                GLFW.glfwFocusWindow(client.getWindow().getHandle());
+            }
+        } catch (Throwable ignored) {
+            // Focus restoration must not turn a successful import/export into an error.
         }
     }
 

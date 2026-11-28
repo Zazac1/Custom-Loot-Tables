@@ -2,7 +2,7 @@
 
 Custom Loot Tables adds an in-game editor for managing Minecraft, mod and datapack loot tables.
 
-## Version 1.2.5
+## Version 1.2.6
 
 - protects the active configuration with transactional writes, a validated temporary file and atomic replacement;
 - preserves both the previous valid configuration and a one-time pre-migration backup;
@@ -12,6 +12,10 @@ Custom Loot Tables adds an in-game editor for managing Minecraft, mod and datapa
 - recovers missing tables and bulk state from every saved world, not only the Global Library;
 - confirms complete imports and keeps them staged until Save;
 - refuses malformed, oversized, invalid and newer-format configurations;
+- restores a missing primary configuration from valid backups while preserving newer-format files on disk;
+- preserves current world names and existing table exclusions during backup recovery;
+- leaves unrelated files in the backup directory untouched;
+- keeps import, export and recovery controls visible at smaller GUI heights and safely restores focus after native file dialogs;
 - records the mod and Minecraft versions that last wrote the active configuration;
 - persists reversible bulk exclusions and keeps disabled items visible in their original pools;
 - fixes the Global Library state and delete controls;

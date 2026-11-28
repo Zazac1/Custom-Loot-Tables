@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.6+1.21.1
+
+- Matched the latest Fabric 26.2 safeguards: recover a missing primary file from backups, preserve newer-format configurations during both load and save, and leave unrelated files in the history directory untouched.
+- Backup recovery preserves current world names and does not reattach older bulk exclusions to an existing customized table.
+- Reject unrelated JSON, empty or incompatible share-file envelopes, fractional share versions and newer embedded configuration formats.
+- Keep import, export and recovery controls visible at smaller GUI heights, and return to the editor before opening the JSON export picker.
+- Restore native-dialog focus without turning a successful file operation into an error.
+
 ## 1.2.5+1.21.1
 
 - Added the complete configuration-safety workflow used by Custom Recipe, combined with Custom Loot Tables' existing recovery history.
@@ -16,7 +24,7 @@
 - Invalid editor drafts are rejected by the disk writer itself, not only by the interface.
 - Added regression coverage for transactional saves, previous/legacy backups, invalid drafts, future formats and writer metadata.
 - Added regression coverage for first-save corruption, empty-save protection and multi-world recovery.
-- Expanded the automated suite to 140 unit tests plus a dedicated-server GameTest covering append, replace,
+- Expanded the automated suite to 143 unit tests plus a dedicated-server GameTest covering append, replace,
   empty, disabled tables, entry and pool conditions, count ranges, empty/disabled entries, preserved pool
   functions, weighted enchantments, nested tables and restoration after reload.
 - Fixed incomplete or future portable share files being accepted as empty legacy configurations.

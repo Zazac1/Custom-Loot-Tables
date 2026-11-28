@@ -63,9 +63,15 @@ final class ConfigLoaderSafetyTest {
     void malformedFutureAndIncompleteShareFilesAreRejected(@TempDir Path directory) throws Exception {
         for (String json : new String[]{
                 "{broken",
+                "{\"unrelated\":true}",
+                "{}",
                 "{\"share_file_version\":2,\"config\":{}}",
                 "{\"share_file_version\":1}",
-                "{\"share_file_version\":1,\"config\":null}"
+                "{\"share_file_version\":1,\"config\":null}",
+                "{\"share_file_version\":1,\"config\":{}}",
+                "{\"share_file_version\":1.5,\"config\":{\"loot_tables\":[]}}",
+                "{\"share_file_version\":1,\"format\":\"another-mod\",\"config\":{\"loot_tables\":[]}}",
+                "{\"share_file_version\":1,\"config\":{\"config_version\":99,\"loot_tables\":[]}}"
         }) {
             Path file = Files.createTempFile(directory, "invalid-share-", ".json");
             Files.writeString(file, json);
@@ -91,16 +97,19 @@ final class ConfigLoaderSafetyTest {
         Path primary = directory.resolve("customloottables.json");
         assertTrue(ConfigLoader.savePreparedToPath(primary,
                 ConfigLoader.prepareForSave(configWithTable("example:initial"))));
+        Path history = Files.createDirectories(directory.resolve("customloottables-backups"));
+        Path manualExport = Files.writeString(history.resolve("my-manual-export.json"), "kept");
+        Files.setLastModifiedTime(manualExport, FileTime.fromMillis(1_000));
 
         for (int revision = 0; revision < 26; revision++) {
             assertTrue(ConfigLoader.savePreparedToPath(primary,
                     ConfigLoader.prepareForSave(configWithTable("example:revision_" + revision))));
         }
 
-        Path history = directory.resolve("customloottables-backups");
         try (var files = Files.list(history)) {
-            assertEquals(20, files.filter(Files::isRegularFile).count());
+            assertEquals(20, files.filter(path -> path.getFileName().toString().startsWith("customloottables-")).count());
         }
+        assertEquals("kept", Files.readString(manualExport));
         assertEquals("example:revision_25",
                 ConfigLoader.loadFromPath(primary).global_config.loot_tables.getFirst().id);
     }
@@ -131,6 +140,55 @@ final class ConfigLoaderSafetyTest {
 
         assertEquals("example:survivor",
                 ConfigLoader.loadFromPath(primary).global_config.loot_tables.getFirst().id);
+    }
+
+    @Test
+    void missingPrimaryIsRebuiltFromTheIndependentBackup(@TempDir Path directory) throws Exception {
+        Path primary = directory.resolve("customloottables.json");
+        Files.writeString(directory.resolve("customloottables.json.last-known-good"),
+                ConfigLoader.toJson(configWithTable("example:still_here")));
+
+        assertEquals("example:still_here",
+                ConfigLoader.loadFromPath(primary).global_config.loot_tables.getFirst().id);
+        assertEquals("example:still_here",
+                ConfigLoader.fromJson(Files.readString(primary)).global_config.loot_tables.getFirst().id);
+    }
+
+    @Test
+    void newerPrimarySurvivesBothLoadAndSaveEvenWhenAnOlderBackupExists(@TempDir Path directory) throws Exception {
+        Path primary = directory.resolve("customloottables.json");
+        String newer = "{\"config_version\":4294967301,\"loot_tables\":[]}";
+        Files.writeString(primary, newer);
+        Files.writeString(directory.resolve("customloottables.json.bak"),
+                ConfigLoader.toJson(configWithTable("example:older")));
+
+        assertTrue(ConfigLoader.loadFromPath(primary).global_config.loot_tables.isEmpty());
+        assertFalse(ConfigLoader.savePreparedToPath(primary, ConfigLoader.prepareForSave(new ModConfig())));
+        assertEquals(newer, Files.readString(primary));
+    }
+
+    @Test
+    void recoveryKeepsCurrentWorldNamesAndDoesNotAttachOldBulkStateToAPreexistingTable(@TempDir Path directory)
+            throws Exception {
+        Path primary = directory.resolve("customloottables.json");
+        ModConfig current = configWithTable("example:kept");
+        current.getOrCreateWorldConfig("world", "Current name");
+        ModConfig backup = configWithTable("example:kept");
+        LootTargetConfig backupWorld = backup.getOrCreateWorldConfig("world", "Old name");
+        backupWorld.loot_tables.add(configWithTable("example:missing").global_config.loot_tables.getFirst());
+        BulkLootTableState oldState = new BulkLootTableState();
+        oldState.table_id = "example:kept";
+        oldState.effective_base = backup.global_config.loot_tables.getFirst().copy();
+        oldState.excluded_items.add("minecraft:diamond");
+        backup.global_config.bulk_table_states.add(oldState);
+        Files.writeString(directory.resolve("customloottables.json.bak"), ConfigLoader.toJson(backup));
+
+        var result = ConfigLoader.recoverMissingFromBackup(primary, current);
+
+        assertEquals(1, result.addedTables());
+        assertEquals(0, result.addedBulkStates());
+        assertEquals("Current name", current.world_names.get("world"));
+        assertEquals("example:missing", current.findWorldConfig("world").loot_tables.getFirst().id);
     }
 
     @Test

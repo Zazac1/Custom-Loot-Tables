@@ -2,7 +2,9 @@ package fr.zazac1.customloottables;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKey;
@@ -88,6 +90,13 @@ public final class ConfigLoader {
         try {
             Files.createDirectories(path.getParent());
             ModConfig active = readConfig(path);
+            if (active == null && Files.exists(path)) {
+                if (isNewerConfigOnDisk(path)) {
+                    CustomLootTablesMod.LOGGER.warn("Refusing to overwrite a newer configuration at {}", path);
+                    return false;
+                }
+                preserveInvalidConfig(path);
+            }
             if (active != null) {
                 createHistoricalBackup(path);
                 Files.copy(path, path.resolveSibling(path.getFileName() + ".previous"),
@@ -164,13 +173,29 @@ public final class ConfigLoader {
     public static ModConfig fromJson(String json) {
         if (json == null || json.length() > MAX_CONFIG_CHARS) return null;
         try {
-            ModConfig config = GSON.fromJson(json, ModConfig.class);
-            if (config != null && (config.config_version > CURRENT_CONFIG_VERSION
-                    || config.loot_target_version > CURRENT_LOOT_TARGET_VERSION)) return null;
-            return config == null ? null : normalize(config);
+            JsonElement root = JsonParser.parseString(json);
+            return root.isJsonObject() ? parseConfiguration(root.getAsJsonObject()) : null;
         } catch (RuntimeException error) {
             return null;
         }
+    }
+
+    private static ModConfig parseConfiguration(JsonObject object) {
+        if (isNewerConfiguration(object) || object.has("share_file_version") || object.has("format")) return null;
+        if (!object.has("global_config") && !object.has("world_configs") && !object.has("loot_tables")) return null;
+        return normalize(GSON.fromJson(object, ModConfig.class));
+    }
+
+    private static boolean isNewerConfiguration(JsonObject object) {
+        return exceedsVersion(object, "config_version", CURRENT_CONFIG_VERSION)
+                || exceedsVersion(object, "loot_target_version", CURRENT_LOOT_TARGET_VERSION);
+    }
+
+    private static boolean exceedsVersion(JsonObject object, String key, int version) {
+        JsonElement value = object.get(key);
+        if (value == null || !value.isJsonPrimitive()) return false;
+        try { return value.getAsBigDecimal().compareTo(java.math.BigDecimal.valueOf(version)) > 0; }
+        catch (NumberFormatException ignored) { return false; }
     }
 
     public static ModConfig copy(ModConfig config) {
@@ -449,21 +474,24 @@ public final class ConfigLoader {
     public static ModConfig importFrom(Path path) throws IOException {
         if (Files.size(path) > MAX_CONFIG_BYTES) throw new IOException("The selected configuration is too large.");
         String json = Files.readString(path, StandardCharsets.UTF_8);
+        if (json.length() > MAX_CONFIG_CHARS) throw new IOException("The selected configuration is too large.");
         ModConfig imported = null;
         try {
-            com.google.gson.JsonElement root = com.google.gson.JsonParser.parseString(json);
+            JsonElement root = JsonParser.parseString(json);
             boolean looksLikeShareFile = root.isJsonObject()
                     && (root.getAsJsonObject().has("share_file_version")
                     || root.getAsJsonObject().has("format"));
             if (looksLikeShareFile) {
                 JsonObject object = root.getAsJsonObject();
-                if (object.has("share_file_version") && object.has("config")) {
-                    ShareFile share = GSON.fromJson(root, ShareFile.class);
-                    if (share != null && share.share_file_version == 1 && share.config != null) {
-                        imported = fromJson(GSON.toJson(share.config));
-                    }
+                JsonElement version = object.get("share_file_version");
+                JsonElement embedded = object.get("config");
+                if (version != null && version.isJsonPrimitive() && version.getAsJsonPrimitive().isNumber()
+                        && version.getAsBigDecimal().compareTo(java.math.BigDecimal.ONE) == 0
+                        && (!object.has("format") || "customloottables-share".equals(object.get("format").getAsString()))
+                        && embedded != null && embedded.isJsonObject()) {
+                    imported = parseConfiguration(embedded.getAsJsonObject());
                 }
-            } else imported = fromJson(json);
+            } else if (root.isJsonObject()) imported = parseConfiguration(root.getAsJsonObject());
         } catch (RuntimeException ignored) { }
         if (imported == null) throw new IOException("The selected JSON is not a valid Custom Loot Tables configuration.");
         return imported;
@@ -499,17 +527,17 @@ public final class ConfigLoader {
     }
 
     private static ModConfig loadFromPath(Path path, boolean createWhenMissing) {
-        if (!Files.exists(path)) {
-            ModConfig created = new ModConfig();
-            if (createWhenMissing) automaticSavesBlocked = false;
-            if (createWhenMissing) saveAndInvalidate(created);
-            return created;
-        }
-
+        boolean primaryExists = Files.exists(path);
         ModConfig loaded = readConfig(path, true);
         if (loaded != null) {
             if (createWhenMissing) automaticSavesBlocked = false;
             return loaded;
+        }
+
+        if (primaryExists && isNewerConfigOnDisk(path)) {
+            if (createWhenMissing) automaticSavesBlocked = true;
+            CustomLootTablesMod.LOGGER.warn("Configuration {} was written in a newer format", path);
+            return new ModConfig();
         }
 
         RecoveryCandidate recovery = richestValidRecovery(path);
@@ -526,7 +554,18 @@ public final class ConfigLoader {
             return recovered;
         }
 
-        preserveInvalidConfig(path);
+        if (!primaryExists) {
+            ModConfig created = new ModConfig();
+            if (createWhenMissing) {
+                automaticSavesBlocked = false;
+                saveAndInvalidate(created);
+            }
+            return created;
+        }
+        try { preserveInvalidConfig(path); }
+        catch (IOException error) {
+            CustomLootTablesMod.LOGGER.error("Could not preserve unreadable configuration {}", path, error);
+        }
         if (createWhenMissing) automaticSavesBlocked = true;
         CustomLootTablesMod.LOGGER.error(
                 "Configuration {} is invalid and no valid backup was found. The original file was left untouched.",
@@ -648,7 +687,10 @@ public final class ConfigLoader {
     private static int countMissingTargetBulkStates(LootTargetConfig current, LootTargetConfig candidate) {
         if (candidate == null) return 0;
         Set<String> known = new HashSet<>();
-        if (current != null) current.bulk_table_states.stream().map(state -> state.table_id).forEach(known::add);
+        if (current != null) {
+            current.bulk_table_states.stream().map(state -> state.table_id).forEach(known::add);
+            current.loot_tables.stream().map(table -> table.id).forEach(known::add);
+        }
         int missing = 0;
         for (BulkLootTableState state : candidate.bulk_table_states) {
             if (state != null && state.table_id != null && !state.table_id.isBlank()
@@ -662,9 +704,15 @@ public final class ConfigLoader {
         mergeMissingTarget(current.global_config, candidate.global_config, added);
         for (Map.Entry<String, LootTargetConfig> entry : candidate.world_configs.entrySet()) {
             String worldId = entry.getKey();
-            LootTargetConfig target = current.getOrCreateWorldConfig(worldId,
-                    candidate.world_names.getOrDefault(worldId, worldId));
-            mergeMissingTarget(target, entry.getValue(), added);
+            LootTargetConfig backup = entry.getValue();
+            LootTargetConfig target = current.findWorldConfig(worldId);
+            if (countMissingTargetTables(target, backup) == 0 && countMissingTargetBulkStates(target, backup) == 0) {
+                continue;
+            }
+            if (target == null) {
+                target = current.getOrCreateWorldConfig(worldId, candidate.world_names.getOrDefault(worldId, worldId));
+            }
+            mergeMissingTarget(target, backup, added);
         }
         return added;
     }
@@ -673,14 +721,14 @@ public final class ConfigLoader {
         if (current == null || candidate == null) return;
         Set<String> tableIds = new HashSet<>();
         current.loot_tables.stream().map(table -> table.id).forEach(tableIds::add);
+        Set<String> bulkIds = new HashSet<>(tableIds);
+        current.bulk_table_states.stream().map(state -> state.table_id).forEach(bulkIds::add);
         for (LootTableDefinition table : candidate.loot_tables) {
             if (table != null && table.id != null && !table.id.isBlank() && tableIds.add(table.id)) {
                 current.loot_tables.add(table.copy());
                 added[0]++;
             }
         }
-        Set<String> bulkIds = new HashSet<>();
-        current.bulk_table_states.stream().map(state -> state.table_id).forEach(bulkIds::add);
         for (BulkLootTableState state : candidate.bulk_table_states) {
             if (state != null && state.table_id != null && !state.table_id.isBlank()
                     && bulkIds.add(state.table_id)) {
@@ -707,7 +755,7 @@ public final class ConfigLoader {
         Path backupDirectory = backupDirectory(primary);
         if (Files.isDirectory(backupDirectory)) {
             try (var backups = Files.list(backupDirectory)) {
-                backups.filter(Files::isRegularFile)
+                backups.filter(ConfigLoader::isHistoricalBackup)
                         .sorted(Comparator.comparingLong(ConfigLoader::lastModified).reversed())
                         .forEach(candidates::add);
             } catch (IOException error) {
@@ -748,6 +796,16 @@ public final class ConfigLoader {
         }
     }
 
+    private static boolean isNewerConfigOnDisk(Path path) {
+        try {
+            if (!Files.isRegularFile(path) || Files.size(path) > MAX_CONFIG_BYTES) return false;
+            JsonElement root = JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8));
+            return root.isJsonObject() && isNewerConfiguration(root.getAsJsonObject());
+        } catch (IOException | RuntimeException ignored) {
+            return false;
+        }
+    }
+
     /** Keeps the exact pre-migration file once, matching Custom Recipe's legacy safety copy. */
     private static void backupLegacyConfig(Path primary, String json) {
         Path backup = primary.resolveSibling(primary.getFileName() + ".legacy-backup");
@@ -761,24 +819,22 @@ public final class ConfigLoader {
     }
 
     /** Preserves an unreadable active file even when no usable recovery candidate exists. */
-    private static void preserveInvalidConfig(Path primary) {
+    private static void preserveInvalidConfig(Path primary) throws IOException {
         if (!Files.isRegularFile(primary)) return;
-        Path invalid = primary.resolveSibling(primary.getFileName() + ".invalid-" + Instant.now().toEpochMilli());
-        try {
-            Files.copy(primary, invalid);
-            CustomLootTablesMod.LOGGER.warn("Preserved unreadable configuration as {}", invalid);
-        } catch (IOException error) {
-            CustomLootTablesMod.LOGGER.error("Could not preserve unreadable configuration {}", primary, error);
+        String name = primary.getFileName() + ".invalid-" + Instant.now().toEpochMilli();
+        Path invalid = primary.resolveSibling(name);
+        for (int suffix = 2; Files.exists(invalid); suffix++) {
+            invalid = primary.resolveSibling(name + "-" + suffix);
         }
+        Files.copy(primary, invalid);
+        CustomLootTablesMod.LOGGER.warn("Preserved unreadable configuration as {}", invalid);
     }
 
     private static boolean restoreRecoveredConfig(Path destination, Path source, ModConfig recovered) {
         Path temporary = destination.resolveSibling(destination.getFileName() + ".recovery.tmp");
         try {
             Files.createDirectories(destination.getParent());
-            Path invalid = destination.resolveSibling(destination.getFileName() + ".invalid-"
-                    + Instant.now().toEpochMilli());
-            if (Files.exists(destination)) Files.copy(destination, invalid, StandardCopyOption.REPLACE_EXISTING);
+            preserveInvalidConfig(destination);
             String recoveredJson = GSON.toJson(recovered);
             writeDurably(temporary, recoveredJson);
             if (readConfig(temporary) == null) throw new IOException("Recovered configuration failed validation.");
@@ -803,7 +859,7 @@ public final class ConfigLoader {
         }
         Files.copy(source, destination);
         try (var backups = Files.list(directory)) {
-            List<Path> obsolete = backups.filter(Files::isRegularFile)
+            List<Path> obsolete = backups.filter(ConfigLoader::isHistoricalBackup)
                     .sorted(Comparator.comparingLong(ConfigLoader::lastModified).reversed())
                     .skip(BACKUP_RETENTION)
                     .toList();
@@ -813,6 +869,11 @@ public final class ConfigLoader {
 
     private static Path backupDirectory(Path configPath) {
         return configPath.getParent().resolve("customloottables-backups");
+    }
+
+    private static boolean isHistoricalBackup(Path path) {
+        return Files.isRegularFile(path)
+                && path.getFileName().toString().matches("customloottables-[0-9]+(?:-[0-9]+)?\\.json");
     }
 
     private static long lastModified(Path path) {
@@ -831,6 +892,7 @@ public final class ConfigLoader {
         if (config.saved_with_minecraft_version == null) config.saved_with_minecraft_version = "";
         if (config.loot_tables == null) config.loot_tables = new ArrayList<>();
         if (config.global_config == null) config.global_config = new LootTargetConfig();
+        if (config.global_config.loot_tables == null) config.global_config.loot_tables = new ArrayList<>();
         if (config.world_configs == null) config.world_configs = new LinkedHashMap<>();
         if (config.world_names == null) config.world_names = new LinkedHashMap<>();
         if (config.loot_target_version < 2 || (!config.loot_tables.isEmpty()

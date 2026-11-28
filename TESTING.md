@@ -12,6 +12,8 @@ $env:GRADLE_USER_HOME = Join-Path (Get-Location) '.gradle-user'
 Every build runs the Fabric Loader JUnit regression suite. It protects:
 
 - configuration JSON round trips, normalization and legacy migration;
+- transactional saves, recovery when the primary file is missing or corrupt, protection of newer
+  configurations, unrelated files in backup history, and non-destructive backup merges;
 - separation of the Global Library and world libraries, All Worlds synchronization and safe imports;
 - deep-copy isolation between editable drafts and saved configuration;
 - rejection of duplicate, empty, invalid and oversized configurations;
@@ -19,6 +21,10 @@ Every build runs the Fabric Loader JUnit regression suite. It protects:
 - the single-drop guard for doors, beds and other two-block structures;
 - stable, isolated world identifiers;
 - compilation, resources and production JAR creation.
+
+The build also runs `runGameTest` on a real Minecraft server. It exercises eleven loot tables,
+including conditions, quantities, disabled and empty entries, preserved functions, enchantments
+and nested tables, then checks restoration after a reset and reload.
 
 For a local client/server review, run `run-local-test.ps1`. It builds first, launches a dedicated
 development server on port `25566` with `online-mode=false`, then launches the client. Development
@@ -41,6 +47,8 @@ perform every item below in both full-screen and a small bordered window.
 - From a world library, open Add from Global Library, add one table, then use Add all missing tables.
 - In the Global Library, toggle a table between Library and All Worlds and verify the state label.
 - Check every scrollbar, search field, clear button, tooltip and Back button.
+- At smaller GUI heights, confirm the Import, Export and Recover backup controls stay visible.
+- Select and cancel native import/export dialogs; confirm focus returns to Minecraft and the editor remains usable.
 - Verify blurred backgrounds are behind panels and text on every screen.
 - Change GUI scale, open the editor, close it and confirm the exact previous scale is restored.
 - Create an unsaved change and verify Save, Discard and Cancel behaviour.
