@@ -1,4 +1,5 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import fr.zazac1.customloottables.LootEntryDefinition;
 import fr.zazac1.customloottables.LootTableDefinition;
@@ -19,62 +20,60 @@ final class LootTableEditorScreenTest {
 
     @Test
     void tableSuggestionsFilterDeduplicateAndPrioritizeMatches() {
-        List<String> available = List.of(
+        List<String> available = Java8.list(
                 "minecraft:chests/simple_dungeon",
                 "modded:chests/castle",
                 "other:simple_cache",
                 "minecraft:chests/simple_dungeon",
                 "not a valid id");
 
-        assertEquals(List.of("other:simple_cache", "minecraft:chests/simple_dungeon"),
+        assertEquals(Java8.list("other:simple_cache", "minecraft:chests/simple_dungeon"),
                 LootTableEditorScreen.tableIdSuggestions(available, "simple"));
-        assertEquals(List.of("minecraft:chests/simple_dungeon"),
+        assertEquals(Java8.list("minecraft:chests/simple_dungeon"),
                 LootTableEditorScreen.tableIdSuggestions(available, "minecraft:"));
     }
 
     @Test
     void previewRequiresTheIdentifierCurrentlyEntered() {
-        assertFalse(LootTableEditorScreen.canPreview(""));
-        assertFalse(LootTableEditorScreen.canPreview("not a valid id"));
-        assertFalse(LootTableEditorScreen.canPreview("customloottables:"));
-        assertFalse(LootTableEditorScreen.canPreview("namespace:"));
-        assertFalse(LootTableEditorScreen.canPreview(":path"));
-        assertFalse(LootTableEditorScreen.canPreview("simple_dungeon"));
-        assertFalse(LootTableEditorScreen.canPreview("NameSpace:path"));
-        assertFalse(LootTableEditorScreen.canPreview("namespace:bad path"));
-        assertTrue(LootTableEditorScreen.canPreview("minecraft:chests/simple_dungeon"));
-        assertTrue(LootTableEditorScreen.canPreview("modid:new_table"));
+        assertFalse(LootTableEditorScreen.isValidTableId(""));
+        assertFalse(LootTableEditorScreen.isValidTableId("not a valid id"));
+        assertFalse(LootTableEditorScreen.isValidTableId("stone"));
+        assertFalse(LootTableEditorScreen.isValidTableId("customloottables:"));
+        assertFalse(LootTableEditorScreen.isValidTableId(":missing_namespace"));
+        assertFalse(LootTableEditorScreen.isValidTableId("minecraft:Uppercase"));
+        assertTrue(LootTableEditorScreen.isValidTableId("minecraft:chests/simple_dungeon"));
+        assertTrue(LootTableEditorScreen.isValidTableId("modid:new_table"));
     }
 
     @Test
-    void resetIsHiddenOnlyForManualCreation() {
-        assertFalse(LootTableEditorScreen.shouldShowReset(false, false));
-        assertTrue(LootTableEditorScreen.shouldShowReset(true, false));
-        assertTrue(LootTableEditorScreen.shouldShowReset(false, true));
-    }
-
-    @Test
-    void searchClearPreservesTableIdAndDoesNotRequestFocus() {
-        LootTableEditorScreen.SearchClearState state =
-                LootTableEditorScreen.searchClearState("customloottables:kept");
-
-        assertEquals("", state.query());
-        assertEquals(0, state.suggestionScroll());
-        assertFalse(state.restoreSearchFocus());
-        assertEquals("customloottables:kept", state.tableId());
-    }
-
-    @Test
-    void firstAddedItemInitializesOnlyABlankNewIdentifier() {
+    void firstAddedItemPrefixesOnlyAnEmptyFirstIdentifier() {
         assertEquals("customloottables:", LootTableEditorScreen.idAfterAddingItem("", 0));
-        assertEquals("customloottables:", LootTableEditorScreen.idAfterAddingItem("   ", 0));
+        assertEquals("customloottables:already_typed",
+                LootTableEditorScreen.idAfterAddingItem("customloottables:already_typed", 0));
         assertEquals("", LootTableEditorScreen.idAfterAddingItem("", 1));
-        assertEquals("modid:chosen", LootTableEditorScreen.idAfterAddingItem("modid:chosen", 0));
+    }
+
+    @Test
+    void clearingItemSearchNeverChangesOrRefocusesTheTableIdentifier() {
+        for (String tableId : Java8.list("", "customloottables:", "customloottables:valid", "minecraft:chests/simple_dungeon")) {
+            LootTableEditorScreen.SearchClearState cleared = LootTableEditorScreen.searchClearState(tableId);
+            assertEquals("", cleared.query());
+            assertEquals(0, cleared.suggestionScroll());
+            assertFalse(cleared.restoreSearchFocus());
+            assertEquals(tableId, cleared.tableId());
+        }
+    }
+
+    @Test
+    void autocompleteOcclusionUsesStrictRectangleIntersection() {
+        assertTrue(LootTableEditorScreen.rectanglesIntersect(10, 10, 20, 20, 20, 20, 30, 30));
+        assertFalse(LootTableEditorScreen.rectanglesIntersect(10, 10, 10, 10, 20, 20, 30, 30));
+        assertFalse(LootTableEditorScreen.rectanglesIntersect(50, 10, 10, 10, 20, 20, 30, 30));
     }
 
     @Test
     void idSuggestionsOnlyOpenForFocusedPartialMatches() {
-        List<String> available = List.of(
+        List<String> available = Java8.list(
                 "minecraft:chests/simple_dungeon",
                 "minecraft:chests/stronghold_corridor");
 
@@ -93,23 +92,29 @@ final class LootTableEditorScreenTest {
 
         assertEquals(existing.id, LootTableEditorScreen.restorationId(existing));
         assertNull(LootTableEditorScreen.restorationId(null));
+        assertTrue(LootTableEditorScreen.shouldShowResetButton(existing, false));
+        assertTrue(LootTableEditorScreen.shouldShowResetButton(null, true));
+        assertFalse(LootTableEditorScreen.shouldShowResetButton(null, false));
     }
 
     @Test
-    void paletteUsesRegistryIdentifierForNormalItems() {
-        LootEntryDefinition entry = new LootEntryDefinition();
-        entry.item_id = "examplemod:polished_boots";
+    void paletteUsesRegistryIdForNormalItemsAndSourceReferenceForCustomRecipeItems() {
+        LootEntryDefinition normal = new LootEntryDefinition();
+        normal.item_id = "minecraft:diamond_boots";
+        assertEquals("minecraft:diamond_boots", LootTableEditorScreen.paletteDisplayId(normal));
 
-        assertEquals("examplemod:polished_boots", LootTableEditorScreen.paletteIdentifier(entry));
-    }
+        LootEntryDefinition custom = new LootEntryDefinition();
+        custom.item_id = "minecraft:diamond_boots";
+        custom.source_reference = "customrecipe:custom_item/p4_boots";
+        assertEquals("customrecipe:custom_item/p4_boots", LootTableEditorScreen.paletteDisplayId(custom));
 
-    @Test
-    void paletteUsesCustomRecipeReferenceForSavedItems() {
-        LootEntryDefinition entry = new LootEntryDefinition();
-        entry.item_id = "minecraft:diamond_boots";
-        entry.custom_item_name = "Bottes P4";
-        entry.source_reference = "customrecipe:custom_item/p4_boots";
-
-        assertEquals("customrecipe:custom_item/p4_boots", LootTableEditorScreen.paletteIdentifier(entry));
+        org.junit.jupiter.api.Assertions.assertTrue(LootTableEditorScreen.paletteMatches(
+                "diamond_boots", custom, "Bottes P4", "Diamond Boots"));
+        org.junit.jupiter.api.Assertions.assertTrue(LootTableEditorScreen.paletteMatches(
+                "p4_boots", custom, "Bottes P4", "Diamond Boots"));
+        org.junit.jupiter.api.Assertions.assertTrue(LootTableEditorScreen.paletteMatches(
+                "bottes", custom, "Bottes P4", "Diamond Boots"));
+        org.junit.jupiter.api.Assertions.assertTrue(LootTableEditorScreen.paletteMatches(
+                "diamond boots", custom, "Bottes P4", "Diamond Boots"));
     }
 }

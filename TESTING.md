@@ -82,8 +82,25 @@ During manual review, check Import, Export and Recover backup at smaller GUI hei
 
 The same regression now verifies that a legacy table with five rolls retains five rolls in its effective pool and exported datapack. Bulk-state, bulk-editing, map parsing and configuration-share/export tests use the reference behaviour contracts. The disk-safety tests remain part of every build.
 
-Restoration tests verify that an automatic world copy retains only a disabled library marker and drops former customization content. Known parity gaps remain in this legacy client: no pre-bulk snapshot/undo workflow, indexed/indirect bulk search, searchable compatibility-filtered enchantment catalogue, or equivalent offline resource discovery. Custom Recipes loading also retains its legacy eager stack-decoding/name-fallback policy. Passing builds do not certify full client feature parity.
+Restoration tests verify that an automatic world copy retains only a disabled library marker and drops former customization content. The previously missing bulk undo/index/indirect-source workflow, searchable compatibility-filtered enchantment editor, warning flow, cached palette, data-only Custom Recipes loading and pre-world resource discovery are now ported. Directory/archive discovery, custom-name fallback and selector semantics have dedicated regressions.
 
 The workspace audit is recorded in `validation/results/functional-parity-audit.md` at the multi-version workspace root. Multiplayer permission interactions, native chooser cancellation/focus and every screen/GUI scale still require in-game review.
 
 The export regressions also distinguish a sequence function from a sequence loot entry when converting to the 26.3 modifier schema.
+
+
+## Isolated native runtime validation
+
+With a JDK 17+ for Gradle and a separate Java 8 installation:
+
+```powershell
+python validation/run-runtime.py --java8 "C:/path/to/jdk8" --java-home "C:/path/to/jdk21"
+```
+
+The runner creates its own client settings, configuration and flat server world under `build/runtime-validation-*`. It verifies explicit success markers, so a clean Minecraft shutdown after an assertion failure does not count as success. Validation classes are excluded from the release JAR.
+
+Server scenarios cover 13 configured vanilla/datapack tables, append/replace/empty/disabled modes, ranges, disabled and empty entries, pool conditions/functions, weighted enchantments, nested sources, complete custom-stack NBT with original/configured enchantments and restoration after reload. Additional scenarios check modern item/enchantment predicates, attacker equipment, custom damage/enchantment tags, nested logical operators, biome selector lists/tags, structure bounds, a real generated exploration map and constant providers. Door, bed and tall-plant halves must produce exactly one custom drop in total.
+
+The client harness opens 34 screens/preset variants at 320×240 and 640×360 GUI sizes, renders screenshots, verifies visible control bounds, exercises bulk undo and checks native enchantment compatibility. Screenshots are saved in `build/runtime-validation-client/screenshots`; runtime logs and results are in `build/reports/runtime-validation-*`.
+
+These checks supplement the manual multiplayer permission, native file chooser and external-mod compatibility review above. The backport uses 1.16 registries and game content; it does not add Minecraft items or structures introduced in later releases. Vanilla datapack export reports features that require the mod rather than changing their meaning.

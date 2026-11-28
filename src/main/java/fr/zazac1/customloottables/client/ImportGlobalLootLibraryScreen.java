@@ -1,4 +1,5 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import fr.zazac1.customloottables.client.compat.GuiGraphics;
 import fr.zazac1.customloottables.client.compat.LegacyScreen;
@@ -62,5 +63,5 @@ final class ImportGlobalLootLibraryScreen extends LegacyScreen {
                 width / 2, panelY + 45, ScreenStyle.MUTED);
     }
 
-    public boolean isIngameMenuScreen() { return true; }
+    @Override public boolean isPauseScreen() { return true; }
 }

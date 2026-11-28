@@ -1,4 +1,5 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import com.google.gson.Gson;
 import fr.zazac1.customloottables.ConfigLoader;
@@ -25,6 +26,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.concurrent.CompletableFuture;
 import java.util.List;
 import fr.zazac1.customloottables.DefaultLootTableCatalog;
 
@@ -33,6 +35,8 @@ public final class ClientInit {
     private static Integer previousGuiScale;
     private static Boolean editorAutomaticGuiScale;
     private static List<String> preloadedCatalog = fr.zazac1.customloottables.Java8.list();
+    private static boolean startupPreloadInitialized;
+    private static int preloadGeneration;
     private static String activeClientWorldId = "";
     /** Opening must wait until the chat screen has completed its command-close cycle. */
     private static boolean pendingSoloEditorOpen;
@@ -43,9 +47,7 @@ public final class ClientInit {
     public static void initialize() {
         MinecraftForge.EVENT_BUS.addListener(ClientInit::registerClientCommands);
         MinecraftForge.EVENT_BUS.addListener(ClientInit::onClientTick);
-        if (ConfigLoader.get().preload_loot_tables_on_startup) {
-            preloadedCatalog = DefaultLootTableCatalog.collect(fr.zazac1.customloottables.Java8.list());
-        }
+
     }
 
     private static void registerClientCommands(ClientChatEvent event) {
@@ -59,6 +61,11 @@ public final class ClientInit {
     private static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft client = Minecraft.getInstance();
+            if (!startupPreloadInitialized) {
+                startupPreloadInitialized = true;
+                ClientLootStacks.preloadAtStartup(client);
+                if (ConfigLoader.get().preload_loot_tables_on_startup) refreshPreloadedCatalogAsync(client);
+            }
             openDeferredEditorIfReady();
             if (pendingSoloEditorOpen) {
                 pendingSoloEditorOpen = false;
@@ -91,6 +98,7 @@ public final class ClientInit {
     static void applyServerPreview(Minecraft client, String json) {
         if (!ClientNetworking.canManageServer()) return;
         LootTablePreview preview = LootTablePreviewService.fromJson(json);
+        if (preview != null && ClientNetworking.completePreview(preview)) return;
         if (preview != null && client.screen instanceof LoadedLootTablesScreen screen) {
             screen.applyPreview(preview);
         }
@@ -214,6 +222,27 @@ public final class ClientInit {
     }
 
     static void refreshPreloadedCatalog(boolean enabled) {
-        preloadedCatalog = enabled ? DefaultLootTableCatalog.collect(fr.zazac1.customloottables.Java8.list()) : fr.zazac1.customloottables.Java8.list();
+        if (!enabled) {
+            preloadGeneration++;
+            preloadedCatalog = Java8.list();
+            BulkLootPreviewIndex.cancel();
+            return;
+        }
+        refreshPreloadedCatalogAsync(Minecraft.getInstance());
+    }
+    private static void refreshPreloadedCatalogAsync(Minecraft client) {
+        int generation = ++preloadGeneration;
+        CompletableFuture.supplyAsync(ClientInit::buildPreloadedCatalog)
+                .thenAccept(catalog -> client.execute(() -> {
+                    if (generation != preloadGeneration) return;
+                    preloadedCatalog = catalog;
+                    BulkLootPreviewIndex.prepare(client, catalog, "startup", false);
+                }))
+                .exceptionally(error -> null);
+    }
+    private static List<String> buildPreloadedCatalog() {
+        ArrayList<String> ids = new ArrayList<>(DefaultLootTableCatalog.collect(Java8.list()));
+        ids.addAll(ClientLootTablePreviewLoader.discoverLootTableIds());
+        return ids.stream().distinct().sorted().collect(java.util.stream.Collectors.toList());
     }
 }

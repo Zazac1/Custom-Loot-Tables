@@ -1,25 +1,31 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import fr.zazac1.customloottables.ConfigLoader;
+import fr.zazac1.customloottables.BulkLootStateEditor;
+import fr.zazac1.customloottables.BulkLootTableState;
 import fr.zazac1.customloottables.DefaultLootTableCatalog;
 import fr.zazac1.customloottables.LootTableDefinition;
 import fr.zazac1.customloottables.LootTableInjector;
 import fr.zazac1.customloottables.LootTargetConfig;
 import fr.zazac1.customloottables.ModConfig;
 import fr.zazac1.customloottables.WorldLootTableAssignments;
-import fr.zazac1.customloottables.BulkLootStateEditor;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
+import net.minecraft.client.Minecraft;
 import fr.zazac1.customloottables.client.compat.GuiGraphics;
-import fr.zazac1.customloottables.client.compat.Button;
-import fr.zazac1.customloottables.client.compat.Tooltip;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.ResourceLocation;
+import fr.zazac1.customloottables.client.compat.Tooltip;
+import fr.zazac1.customloottables.client.compat.Button;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.ResourceLocation;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public final class ConfigScreen extends StyledScreen {
     private final Screen parent;
@@ -35,6 +41,13 @@ public final class ConfigScreen extends StyledScreen {
     private String targetWorldName;
     private String initialJson;
     private boolean savePending;
+    private long modelRevision;
+    private long combinedCatalogRevision = -1L;
+    private List<String> combinedCatalogCache = Java8.list();
+    private Map<String, PreBulkTable> preBulkTables;
+    private List<BulkLootTableState> preBulkStates;
+    private String preBulkTargetId = "";
+    private String preBulkTargetName = "";
 
     public ConfigScreen(Screen parent, ModConfig config, List<String> loadedTableIds, boolean serverManaged,
                         String activeWorldId, String activeWorldName) {
@@ -56,6 +69,8 @@ public final class ConfigScreen extends StyledScreen {
         if (!serverManaged) ConfigLoader.synchronizeAutomaticLibraryTables(this.config);
         chooseInitialTarget();
         this.initialJson = ConfigLoader.toJson(this.config);
+        if (!serverManaged) BulkLootPreviewIndex.prepare(Minecraft.getInstance(),
+                catalogTableIds(), previewContextKey(), true);
     }
 
     public static Screen fromModMenu(Screen parent) {
@@ -169,7 +184,7 @@ public final class ConfigScreen extends StyledScreen {
 
     private Button homeButton(int x, int y, int width, int height, ITextComponent label, ITextComponent subtitle, Item icon,
                                     ResourceLocation texture,
-                                    net.minecraft.client.gui.widget.button.Button.IPressable action) {
+                                    Button.IPressable action) {
         Button button = Button.builder(new net.minecraft.util.text.StringTextComponent(""), action).bounds(x, y, width, height).build();
         addRenderableWidget(button);
         addLegacyRenderable((context, mouseX, mouseY, delta) -> {
@@ -197,7 +212,22 @@ public final class ConfigScreen extends StyledScreen {
 
     ModConfig config() { return config; }
     List<String> loadedTableIds() { return loadedTableIds; }
-    List<String> catalogTableIds() { return catalogTableIds; }
+    List<String> catalogTableIds() {
+        if (combinedCatalogRevision == modelRevision) return combinedCatalogCache;
+        ArrayList<String> ids = new ArrayList<>(catalogTableIds);
+        config.global_config.loot_tables.stream().map(table -> table.id).forEach(ids::add);
+        config.world_configs.values().stream().flatMap(target -> target.loot_tables.stream())
+                .map(table -> table.id).forEach(ids::add);
+        combinedCatalogCache = ids.stream().filter(id -> id != null && !id.trim().isEmpty())
+                .distinct().sorted().collect(java.util.stream.Collectors.toList());
+        combinedCatalogRevision = modelRevision;
+        return combinedCatalogCache;
+    }
+    long modelRevision() { return modelRevision; }
+    String previewContextKey() {
+        return targetWorldId + '\u0000' + initialJson.hashCode() + '\u0000' + modelRevision;
+    }
+    private void markModelChanged() { modelRevision++; combinedCatalogRevision = -1L; }
     boolean serverManaged() { return serverManaged; }
     String activeWorldId() { return activeWorldId; }
     String activeWorldName() { return activeWorldName; }
@@ -256,7 +286,11 @@ public final class ConfigScreen extends StyledScreen {
         return false;
     }
 
-    void addTable(LootTableDefinition definition) { if (definition != null) tables().add(definition); }
+    void addTable(LootTableDefinition definition) {
+        if (definition == null) return;
+        tables().add(definition);
+        markModelChanged();
+    }
 
     void replaceTable(LootTableDefinition original, LootTableDefinition replacement) {
         if (!isGlobalTarget() && replacement != null) {
@@ -266,21 +300,53 @@ public final class ConfigScreen extends StyledScreen {
         }
         int index = tables().indexOf(original);
         if (index >= 0) tables().set(index, replacement); else tables().add(replacement);
+        if (replacement != null) BulkLootStateEditor.discard(targetConfig(), replacement.id);
+        markModelChanged();
     }
 
-    void deleteTable(LootTableDefinition definition) { if (tables().remove(definition)) BulkLootStateEditor.discard(targetConfig(), definition.id); }
+    void deleteTable(LootTableDefinition definition) {
+        if (tables().remove(definition)) {
+            BulkLootStateEditor.discard(targetConfig(), definition.id);
+            markModelChanged();
+        }
+    }
     boolean hasTargetTable(String id) { return findTargetTable(id) != null; }
-    boolean hasEffectiveTable(String id) { LootTableDefinition table = findEffectiveTable(id); return table != null && table.enabled; }
+    boolean hasEffectiveTable(String id) {
+        LootTableDefinition table = findEffectiveTable(id);
+        return table != null && table.enabled;
+    }
     boolean isOriginalRestored(String id) {
         LootTableDefinition local = findTargetTable(id);
         return local != null && !local.enabled;
     }
 
     void restoreOriginal(String id) {
+        boolean existed = findTargetTable(id) != null;
         BulkLootStateEditor.discard(targetConfig(), id);
         restoreOriginal(targetConfig(), isGlobalTarget(), id);
+        if (existed) markModelChanged();
     }
 
+    static void restoreOriginal(LootTargetConfig target, boolean globalTarget, String id) {
+        if (target == null || target.loot_tables == null) return;
+        LootTableDefinition local = target.loot_tables.stream()
+                .filter(table -> table != null && table.id.equals(id)).findFirst().orElse(null);
+        if (local == null) return;
+        if (!globalTarget && local.global_library_source_id != null
+                && !local.global_library_source_id.trim().isEmpty()) {
+            // Keep only a disabled synchronization marker. Retaining the former pools
+            // would make Edit reopen the customization that was just restored.
+            LootTableDefinition restored = new LootTableDefinition();
+            restored.id = local.id;
+            restored.type = local.type;
+            restored.mode = "replace";
+            restored.enabled = false;
+            restored.global_library_source_id = local.global_library_source_id;
+            target.loot_tables.set(target.loot_tables.indexOf(local), restored);
+        } else {
+            target.loot_tables.remove(local);
+        }
+    }
 
     LootTableDefinition createWorldOverride(String id) {
         return null;
@@ -293,19 +359,108 @@ public final class ConfigScreen extends StyledScreen {
 
     ConfigLoader.LibraryImportResult importAllFromGlobal() {
         if (isGlobalTarget()) return new ConfigLoader.LibraryImportResult(0, 0);
-        return ConfigLoader.importGlobalLibraryToWorld(config, targetWorldId, targetWorldName);
+        ConfigLoader.LibraryImportResult result = ConfigLoader.importGlobalLibraryToWorld(
+                config, targetWorldId, targetWorldName);
+        if (result.added() > 0) markModelChanged();
+        return result;
     }
 
     boolean importFromGlobal(LootTableDefinition source) {
         if (isGlobalTarget()) return false;
-        return ConfigLoader.importGlobalTableToWorld(config, targetWorldId, targetWorldName, source);
+        boolean imported = ConfigLoader.importGlobalTableToWorld(
+                config, targetWorldId, targetWorldName, source);
+        if (imported) markModelChanged();
+        return imported;
     }
 
     void toggleGlobalAutoAdd(LootTableDefinition table) {
         if (!isGlobalTarget() || table == null) return;
         table.global_auto_add = !Boolean.TRUE.equals(table.global_auto_add);
         ConfigLoader.synchronizeAutomaticLibraryTables(config);
+        markModelChanged();
     }
+
+    void toggleTableEnabled(LootTableDefinition table) {
+        if (table == null || isGlobalTarget()) return;
+        table.enabled = !table.enabled;
+        markModelChanged();
+    }
+
+    /** One-level undo snapshot containing only the tables touched by the latest bulk operation. */
+    void capturePreBulkSave(List<String> tableIds) {
+        preBulkTargetId = targetWorldId;
+        preBulkTargetName = targetWorldName;
+        List<LootTableDefinition> targetTables = tables();
+        Map<String, PreBulkTable> snapshots = new LinkedHashMap<>();
+        for (String tableId : tableIds.stream().distinct().collect(java.util.stream.Collectors.toList())) {
+            int index = -1;
+            for (int candidate = 0; candidate < targetTables.size(); candidate++) {
+                if (tableId.equals(targetTables.get(candidate).id)) {
+                    index = candidate;
+                    break;
+                }
+            }
+            snapshots.put(tableId, index < 0
+                    ? new PreBulkTable(-1, null)
+                    : new PreBulkTable(index, targetTables.get(index).copy()));
+        }
+        preBulkTables = snapshots;
+        preBulkStates = targetConfig().bulk_table_states.stream()
+                .map(BulkLootTableState::copy).collect(java.util.stream.Collectors.toList());
+    }
+
+    boolean hasPreBulkSave() {
+        return preBulkTables != null && preBulkTargetId.equals(targetWorldId);
+    }
+
+    boolean restorePreBulkSave() {
+        if (!hasPreBulkSave()) return false;
+        LootTargetConfig target = ConfigLoader.target(config, preBulkTargetId, preBulkTargetName);
+        target.loot_tables.removeIf(table -> preBulkTables.containsKey(table.id));
+        preBulkTables.values().stream()
+                .filter(snapshot -> snapshot.table() != null)
+                .sorted(java.util.Comparator.comparingInt(PreBulkTable::index))
+                .forEach(snapshot -> target.loot_tables.add(
+                        Math.min(snapshot.index(), target.loot_tables.size()), snapshot.table().copy()));
+        preBulkTables = null;
+        target.bulk_table_states = preBulkStates == null ? new ArrayList<>()
+                : preBulkStates.stream().map(BulkLootTableState::copy)
+                        .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        preBulkStates = null;
+        preBulkTargetId = "";
+        preBulkTargetName = "";
+        markModelChanged();
+        return true;
+    }
+
+    BulkLootTableState findBulkState(String tableId) {
+        return BulkLootStateEditor.find(targetConfig(), tableId);
+    }
+
+    List<String> bulkExcludedTableIds(String kind, String targetId) {
+        return BulkLootStateEditor.excludedTableIds(targetConfig(), kind, targetId);
+    }
+
+    boolean hasBulkExclusions(String kind, String targetId) {
+        return BulkLootStateEditor.hasExclusions(targetConfig(), kind, targetId);
+    }
+
+    void setBulkIncluded(String tableId, String kind, String targetId, boolean included,
+                         LootTableDefinition effectiveBase) {
+        BulkLootStateEditor.setExcluded(targetConfig(), tableId, kind, targetId, !included,
+                effectiveBase, EnchantmentEditorScreen.enchantmentIds());
+        markModelChanged();
+    }
+
+    boolean restoreBulkTarget(String kind, String targetId) {
+        boolean restored = BulkLootStateEditor.restoreTarget(targetConfig(), kind, targetId,
+                EnchantmentEditorScreen.enchantmentIds());
+        if (restored) markModelChanged();
+        return restored;
+    }
+
+    @com.github.bsideup.jabel.Desugar
+    private record PreBulkTable(int index, LootTableDefinition table) {}
 
     void duplicateTable(LootTableDefinition source) {
         if (source == null) return;
@@ -317,24 +472,7 @@ public final class ConfigScreen extends StyledScreen {
         copy.global_auto_add = null;
         copy.global_library_source_id = null;
         tables().add(copy);
-    }
-
-    List<String> bulkExcludedTableIds(String kind, String targetId) {
-        return BulkLootStateEditor.excludedTableIds(targetConfig(), kind, targetId);
-    }
-
-    void setBulkIncluded(String tableId, String kind, String targetId, boolean included,
-                         LootTableDefinition effectiveBase) {
-        List<String> enchantments = net.minecraft.util.registry.Registry.ENCHANTMENT.keySet().stream()
-                .map(Object::toString).collect(java.util.stream.Collectors.toList());
-        BulkLootStateEditor.setExcluded(targetConfig(), tableId, kind, targetId, !included,
-                effectiveBase, enchantments);
-    }
-
-    boolean restoreBulkTarget(String kind, String targetId) {
-        List<String> enchantments = net.minecraft.util.registry.Registry.ENCHANTMENT.keySet().stream()
-                .map(Object::toString).collect(java.util.stream.Collectors.toList());
-        return BulkLootStateEditor.restoreTarget(targetConfig(), kind, targetId, enchantments);
+        markModelChanged();
     }
 
     void exportShareFile() {
@@ -356,7 +494,7 @@ public final class ConfigScreen extends StyledScreen {
         ConfigLoader.RecoveryResult result = ConfigLoader.recoverMissingFromBackup(config);
         if (result.recovered()) {
             ConfigLoader.synchronizeAutomaticLibraryTables(config);
-
+            markModelChanged();
             announce(new net.minecraft.util.text.TranslationTextComponent("customloottables.chat.backup_recovered",
                     result.addedTables(), result.addedBulkStates(), result.sourceFile()));
         }
@@ -366,7 +504,7 @@ public final class ConfigScreen extends StyledScreen {
     void confirmImportedConfiguration(ModConfig imported) {
         config = ConfigLoader.copy(imported);
         if (!serverManaged) ConfigLoader.synchronizeAutomaticLibraryTables(config);
-
+        markModelChanged();
         chooseInitialTarget();
         minecraft.setScreen(this);
         announce(new net.minecraft.util.text.TranslationTextComponent("customloottables.chat.imported"));
@@ -387,32 +525,31 @@ public final class ConfigScreen extends StyledScreen {
 
     private void announce(ITextComponent message) { if (minecraft.player != null) minecraft.player.displayClientMessage(message, false); }
 
-    void announceMessage(ITextComponent message) { announce(message); }
-
     void save() {
         if (savePending) return;
-        List<String> problems = ConfigLoader.validate(config);
-        if (!problems.isEmpty()) {
-            announce(new net.minecraft.util.text.StringTextComponent("[Custom Loot Tables] " + problems.get(0)));
+        ConfigLoader.PreparedSave prepared = ConfigLoader.prepareForSave(config);
+        if (!prepared.problems().isEmpty()) {
+            announce(new net.minecraft.util.text.StringTextComponent("[Custom Loot Tables] " + prepared.problems().get(0)));
             return;
         }
         if (serverManaged) {
             savePending = true;
-            if (!ClientNetworking.save(config, (saved, message) -> {
+            if (!ClientNetworking.save(prepared.json(), (saved, message) -> {
                 savePending = false;
                 announce(new net.minecraft.util.text.StringTextComponent("[Custom Loot Tables] " + message));
                 if (saved) {
-                    initialJson = ConfigLoader.toJson(config);
+                    initialJson = prepared.json();
                     minecraft.setScreen(parent);
                 }
             })) savePending = false;
             return;
         }
-        if (!ConfigLoader.saveAndInvalidate(config)) {
+        if (!ConfigLoader.savePrepared(prepared)) {
             announce(new net.minecraft.util.text.TranslationTextComponent("customloottables.chat.save_failed"));
             return;
         }
-        initialJson = ConfigLoader.toJson(config);
+        config = prepared.config();
+        initialJson = prepared.json();
         if (minecraft.getSingleplayerServer() != null) minecraft.getSingleplayerServer().execute(() ->
                 minecraft.getSingleplayerServer().getCommands().performCommand(
                         minecraft.getSingleplayerServer().createCommandSourceStack().withSuppressedOutput(), "reload"));
@@ -423,20 +560,21 @@ public final class ConfigScreen extends StyledScreen {
     /** Matches Custom Recipe: submenus save locally, while server edits stay staged for the main Save button. */
     void saveFromSubmenu() {
         if (savePending) return;
-        List<String> problems = ConfigLoader.validate(config);
-        if (!problems.isEmpty()) {
-            announce(new net.minecraft.util.text.StringTextComponent("[Custom Loot Tables] " + problems.get(0)));
+        ConfigLoader.PreparedSave prepared = ConfigLoader.prepareForSave(config);
+        if (!prepared.problems().isEmpty()) {
+            announce(new net.minecraft.util.text.StringTextComponent("[Custom Loot Tables] " + prepared.problems().get(0)));
             return;
         }
         if (serverManaged) {
             minecraft.setScreen(this);
             return;
         }
-        if (!ConfigLoader.saveAndInvalidate(config)) {
+        if (!ConfigLoader.savePrepared(prepared)) {
             announce(new net.minecraft.util.text.TranslationTextComponent("customloottables.chat.save_failed"));
             return;
         }
-        initialJson = ConfigLoader.toJson(config);
+        config = prepared.config();
+        initialJson = prepared.json();
         if (minecraft.getSingleplayerServer() != null) minecraft.getSingleplayerServer().execute(() ->
                 minecraft.getSingleplayerServer().getCommands().performCommand(
                         minecraft.getSingleplayerServer().createCommandSourceStack().withSuppressedOutput(), "reload"));
@@ -456,25 +594,5 @@ public final class ConfigScreen extends StyledScreen {
         } else minecraft.setScreen(parent);
     }
 
-    public boolean isIngameMenuScreen() { return true; }
-    static void restoreOriginal(LootTargetConfig target, boolean globalTarget, String id) {
-        if (target == null || target.loot_tables == null) return;
-        LootTableDefinition local = target.loot_tables.stream()
-                .filter(table -> table != null && table.id.equals(id)).findFirst().orElse(null);
-        if (local == null) return;
-        if (!globalTarget && local.global_library_source_id != null
-                && !local.global_library_source_id.trim().isEmpty()) {
-            // Keep only a disabled synchronization marker. Retaining the former pools
-            // would make Edit reopen the customization that was just restored.
-            LootTableDefinition restored = new LootTableDefinition();
-            restored.id = local.id;
-            restored.type = local.type;
-            restored.mode = "replace";
-            restored.enabled = false;
-            restored.global_library_source_id = local.global_library_source_id;
-            target.loot_tables.set(target.loot_tables.indexOf(local), restored);
-        } else {
-            target.loot_tables.remove(local);
-        }
-    }
+    @Override public boolean isPauseScreen() { return true; }
 }

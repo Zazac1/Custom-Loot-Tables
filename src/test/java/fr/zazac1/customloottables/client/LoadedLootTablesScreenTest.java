@@ -1,4 +1,5 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import fr.zazac1.customloottables.LootTableDefinition;
 import fr.zazac1.customloottables.LootTablePreview;
@@ -17,8 +18,8 @@ final class LoadedLootTablesScreenTest {
                 "{\"id\":\"minecraft:diamond_axe\"}", "Mending Axe",
                 "customrecipe:custom_item/mending_axe");
         LootTablePreview preview = new LootTablePreview(
-                "minecraft:chests/simple_dungeon", "chest", List.of("1-3"),
-                List.of(source), true, false, true);
+                "minecraft:chests/simple_dungeon", "chest", Java8.list("1-3"),
+                Java8.list(source), true, false, true);
 
         LootTableDefinition draft = LoadedLootTablesScreen.createEditDraft(
                 preview.tableId(), preview.type(), preview);

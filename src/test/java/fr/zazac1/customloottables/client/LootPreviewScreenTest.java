@@ -1,4 +1,5 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import fr.zazac1.customloottables.LootEntryDefinition;
 import fr.zazac1.customloottables.LootTableDefinition;
@@ -11,64 +12,64 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class LootPreviewScreenTest {
     @Test
-    void previewPlanDeepCopiesAllEntryMetadata() {
-        LootTableDefinition table = table("replace");
-        LootEntryDefinition source = table.entries.get(0);
-        LootPreviewScreen.PreviewPlan plan = LootPreviewScreen.PreviewPlan.from(table, true);
+    void replacePreviewUsesAnIndependentSnapshotWithAllMetadata() {
+        LootTableDefinition draft = table("customloottables:new_table", "replace");
+        draft.rolls = 3;
+        LootEntryDefinition custom = new LootEntryDefinition();
+        custom.item_id = "minecraft:diamond_axe";
+        custom.weight = 7;
+        custom.min_count = 2;
+        custom.max_count = 5;
+        custom.stack_data = "{\"id\":\"minecraft:diamond_axe\"}";
+        custom.custom_item_name = "Mending Axe";
+        custom.source_reference = "customrecipe:custom_item/mending_axe";
+        draft.entries.add(custom);
 
+        LootTableDefinition tableSnapshot = LootPreviewScreen.previewSnapshot(draft);
+        LootPreviewScreen.PreviewPlan plan = LootPreviewScreen.PreviewPlan.from(tableSnapshot);
+
+        assertFalse(plan.includeOriginal());
+        assertNotSame(draft, tableSnapshot);
+        assertEquals("customloottables:new_table", tableSnapshot.id);
+        assertEquals(1, plan.customEntries().size());
         LootEntryDefinition snapshot = plan.customEntries().get(0);
-        assertNotSame(source, snapshot);
-        assertEquals("minecraft:diamond_axe", snapshot.item_id);
-        assertEquals("{stack}", snapshot.stack_data);
-        assertEquals("Mending Axe", snapshot.custom_item_name);
-        assertEquals("customrecipe:custom_item/mending_axe", snapshot.source_reference);
-        assertEquals(3, snapshot.weight);
+        assertNotSame(custom, snapshot);
+        assertEquals(7, snapshot.weight);
         assertEquals(2, snapshot.min_count);
         assertEquals(5, snapshot.max_count);
+        assertEquals(custom.stack_data, snapshot.stack_data);
+        assertEquals(custom.custom_item_name, snapshot.custom_item_name);
+        assertEquals(custom.source_reference, snapshot.source_reference);
 
-        source.stack_data = "changed";
-        source.custom_item_name = "changed";
-        assertEquals("{stack}", snapshot.stack_data);
-        assertEquals("Mending Axe", snapshot.custom_item_name);
+        draft.rolls = 1;
+        custom.weight = 1;
+        custom.stack_data = "";
+        assertEquals(3, tableSnapshot.rolls);
+        assertEquals(7, tableSnapshot.entries.get(0).weight);
+        assertEquals(7, snapshot.weight);
+        assertEquals("{\"id\":\"minecraft:diamond_axe\"}", snapshot.stack_data);
     }
 
     @Test
-    void appendCombinesOriginalAndDraft() {
-        LootPreviewScreen.PreviewPlan plan = LootPreviewScreen.PreviewPlan.from(table("append"), true);
-        assertTrue(plan.includeOriginal());
-        assertEquals(1, plan.customEntries().size());
+    void appendCombinesOriginalAndDraftWhileEmptyShowsNeither() {
+        LootTableDefinition append = table("minecraft:chests/simple_dungeon", "append");
+        append.entries.add(new LootEntryDefinition());
+        LootPreviewScreen.PreviewPlan appendPlan = LootPreviewScreen.PreviewPlan.from(append);
+        assertTrue(appendPlan.includeOriginal());
+        assertEquals(1, appendPlan.customEntries().size());
+
+        LootTableDefinition empty = table("minecraft:chests/simple_dungeon", "empty");
+        empty.entries.add(new LootEntryDefinition());
+        LootPreviewScreen.PreviewPlan emptyPlan = LootPreviewScreen.PreviewPlan.from(empty);
+        assertFalse(emptyPlan.includeOriginal());
+        assertTrue(emptyPlan.customEntries().isEmpty());
     }
 
-    @Test
-    void replaceAndNewTablesUseOnlyTheDraft() {
-        LootPreviewScreen.PreviewPlan existing = LootPreviewScreen.PreviewPlan.from(table("replace"), true);
-        LootPreviewScreen.PreviewPlan newTable = LootPreviewScreen.PreviewPlan.from(table("append"), false);
-        assertFalse(existing.includeOriginal());
-        assertEquals(1, existing.customEntries().size());
-        assertFalse(newTable.includeOriginal());
-        assertEquals(1, newTable.customEntries().size());
-    }
-
-    @Test
-    void emptyModeProducesNoDrops() {
-        LootPreviewScreen.PreviewPlan plan = LootPreviewScreen.PreviewPlan.from(table("empty"), true);
-        assertFalse(plan.includeOriginal());
-        assertTrue(plan.customEntries().isEmpty());
-    }
-
-    private static LootTableDefinition table(String mode) {
+    private static LootTableDefinition table(String id, String mode) {
         LootTableDefinition table = new LootTableDefinition();
-        table.id = "modid:test";
+        table.id = id;
         table.mode = mode;
-        LootEntryDefinition entry = new LootEntryDefinition();
-        entry.item_id = "minecraft:diamond_axe";
-        entry.stack_data = "{stack}";
-        entry.custom_item_name = "Mending Axe";
-        entry.source_reference = "customrecipe:custom_item/mending_axe";
-        entry.weight = 3;
-        entry.min_count = 2;
-        entry.max_count = 5;
-        table.entries.add(entry);
+        table.type = "chest";
         return table;
     }
 }

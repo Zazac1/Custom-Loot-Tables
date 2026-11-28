@@ -61,10 +61,29 @@ public final class LootTablePreviewService {
     public static Optional<String> effectiveJson(String id) { return Optional.ofNullable(id == null ? null : EFFECTIVE_TABLES.get(id)); }
     public static void invalidate(String id) { if (id != null) CACHE.remove(id); }
 
+    static IResourceManager resourceManager() { return resources; }
+
     private static LootTablePreviewParser.ResourceReader reader() {
         return new LootTablePreviewParser.ResourceReader() {
             @Override public Optional<String> lootTable(String tableId) { return read(tableId, "loot_tables"); }
-            @Override public Optional<String> itemTag(String tagId) { return read(tagId, "tags/items"); }
+            @Override public Optional<String> itemTag(String tagId) {
+                ResourceLocation id = ResourceLocation.tryParse(tagId);
+                net.minecraft.tags.ITag<net.minecraft.item.Item> tag = id == null ? null : net.minecraft.tags.ItemTags.getAllTags().getTag(id);
+                if (tag == null) return read(tagId, "tags/items");
+                com.google.gson.JsonArray values = new com.google.gson.JsonArray();
+                for (net.minecraft.item.Item item : tag.getValues()) values.add(net.minecraft.util.registry.Registry.ITEM.getKey(item).toString());
+                com.google.gson.JsonObject json = new com.google.gson.JsonObject(); json.add("values", values); return Optional.of(json.toString());
+            }
+            @Override public List<String> enchantmentOptions(String selector, String itemId, boolean compatible) {
+                ResourceLocation item = ResourceLocation.tryParse(itemId);
+                net.minecraft.item.ItemStack stack = item == null ? net.minecraft.item.ItemStack.EMPTY : new net.minecraft.item.ItemStack(net.minecraft.util.registry.Registry.ITEM.get(item));
+                List<String> result = new java.util.ArrayList<>();
+                for (net.minecraft.enchantment.Enchantment enchantment : net.minecraft.util.registry.Registry.ENCHANTMENT) {
+                    boolean supported = stack.isEmpty() || stack.getItem() == net.minecraft.item.Items.BOOK || stack.getItem() == net.minecraft.item.Items.ENCHANTED_BOOK || enchantment.canEnchant(stack);
+                    if ((!compatible || supported) && (selector == null || selector.isEmpty() || LegacyPortableLootCondition.enchantmentMatches(enchantment, selector))) result.add(net.minecraft.util.registry.Registry.ENCHANTMENT.getKey(enchantment).toString());
+                }
+                java.util.Collections.sort(result); return result;
+            }
         };
     }
 

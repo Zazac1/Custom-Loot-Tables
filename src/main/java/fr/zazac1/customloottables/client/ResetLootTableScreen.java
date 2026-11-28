@@ -1,8 +1,10 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
-import fr.zazac1.customloottables.client.compat.Button;
 import fr.zazac1.customloottables.client.compat.GuiGraphics;
+import fr.zazac1.customloottables.client.compat.Button;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.util.text.ITextComponent;
 
 /** Destructive confirmation before discarding a draft or restoring a saved table. */
 final class ResetLootTableScreen extends InertParentModalScreen {

@@ -21,6 +21,8 @@ import java.util.Set;
 public final class Java8 {
     private Java8() {}
 
+
+
     @SafeVarargs
     public static <T> List<T> list(T... items) {
         return listCopy(Arrays.asList(items));
@@ -37,9 +39,54 @@ public final class Java8 {
         return Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(items)));
     }
 
+    public static <K, V> java.util.Map<K, V> mapCopy(java.util.Map<? extends K, ? extends V> items) {
+        java.util.Map<K, V> result = new java.util.LinkedHashMap<>();
+        items.forEach((key, value) -> result.put(Objects.requireNonNull(key), Objects.requireNonNull(value)));
+        return Collections.unmodifiableMap(result);
+    }
+
+    public static <T> Set<T> setCopy(Collection<? extends T> items) {
+        Set<T> result = new LinkedHashSet<>();
+        for (T item : items) result.add(Objects.requireNonNull(item));
+        return Collections.unmodifiableSet(result);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T extends com.google.gson.JsonElement> T jsonCopy(T value) {
+        return (T) new com.google.gson.JsonParser().parse(value.toString());
+    }
+
+    public static java.util.Set<String> keys(com.google.gson.JsonObject object) {
+        java.util.Set<String> result = new LinkedHashSet<>();
+        object.entrySet().forEach(entry -> result.add(entry.getKey()));
+        return result;
+    }
+
+    public static String strip(String value) {
+        Objects.requireNonNull(value);
+        int start = 0, end = value.length();
+        while (start < end) {
+            int codePoint = value.codePointAt(start);
+            if (!Character.isWhitespace(codePoint)) break;
+            start += Character.charCount(codePoint);
+        }
+        while (end > start) {
+            int codePoint = value.codePointBefore(end);
+            if (!Character.isWhitespace(codePoint)) break;
+            end -= Character.charCount(codePoint);
+        }
+        return value.substring(start, end);
+    }
+
+    public static boolean isBlank(String value) { return strip(value).isEmpty(); }
+
+    public static String readString(Path path) throws IOException { return readString(path, StandardCharsets.UTF_8); }
+
     public static String readString(Path path, Charset charset) throws IOException {
         return new String(Files.readAllBytes(path), charset);
     }
+
+    public static Path writeString(Path path, CharSequence text, OpenOption... options) throws IOException { return writeString(path, text, StandardCharsets.UTF_8, options); }
 
     public static Path writeString(Path path, CharSequence text, Charset charset, OpenOption... options)
             throws IOException {

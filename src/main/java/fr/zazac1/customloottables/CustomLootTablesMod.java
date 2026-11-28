@@ -15,6 +15,14 @@ public final class CustomLootTablesMod {
                     net.minecraft.util.registry.Registry.LOOT_FUNCTION_TYPE,
                     new net.minecraft.util.ResourceLocation(MOD_ID, "weighted_enchantments"),
                     new net.minecraft.loot.LootFunctionType(new WeightedEnchantmentsLootFunction.Serializer()));
+    public static final net.minecraft.loot.LootFunctionType EXPLORATION_MAP_FUNCTION =
+            net.minecraft.util.registry.Registry.register(net.minecraft.util.registry.Registry.LOOT_FUNCTION_TYPE,
+                    new net.minecraft.util.ResourceLocation(MOD_ID, "exploration_map"),
+                    new net.minecraft.loot.LootFunctionType(new LegacyExplorationMapLootFunction.Serializer()));
+    public static final net.minecraft.loot.LootConditionType PORTABLE_CONDITION =
+            net.minecraft.util.registry.Registry.register(net.minecraft.util.registry.Registry.LOOT_CONDITION_TYPE,
+                    new net.minecraft.util.ResourceLocation(MOD_ID, "portable_condition"),
+                    new net.minecraft.loot.LootConditionType(new LegacyPortableLootCondition.Serializer()));
     public static final net.minecraft.loot.LootConditionType STRUCTURE_AREA_CONDITION =
             net.minecraft.util.registry.Registry.register(
                     net.minecraft.util.registry.Registry.LOOT_CONDITION_TYPE,
@@ -29,7 +37,6 @@ public final class CustomLootTablesMod {
     public CustomLootTablesMod() {
         ConfigLoader.get();
         WorldLootTableAssignments.initialize();
-        LootTableInjector.initialize();
         ServerNetworking.initialize();
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> fr.zazac1.customloottables.client.ClientInit.initialize());

@@ -1,6 +1,9 @@
 package fr.zazac1.customloottables;
 
+import net.minecraft.util.registry.Registry;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.registry.Bootstrap;
+import net.minecraft.util.MinecraftVersion;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import com.google.gson.JsonParser;
@@ -210,10 +213,8 @@ final class CustomLootTablesRegressionTest {
     void fullStackMetadataSurvivesJsonAndDeepCopies() {
         LootEntryDefinition entry = entry("minecraft:diamond_sword", 2, 1, 1);
         entry.stack_data = "{id:\"minecraft:diamond_sword\",Count:1b,tag:{display:{Name:'{\"text\":\"Saved\"}'}}}";
-        entry.custom_item_name = "Saved";
-        entry.source_reference = "customrecipe:custom_item/saved";
-        ModConfig config = new ModConfig();
-        config.global_config.loot_tables.add(table("minecraft:chests/simple_dungeon", "replace", true, entry));
+        entry.custom_item_name = "Saved"; entry.source_reference = "customrecipe:custom_item/saved";
+        ModConfig config = new ModConfig(); config.global_config.loot_tables.add(table("minecraft:chests/simple_dungeon", "replace", true, entry));
         LootEntryDefinition restored = ConfigLoader.fromJson(ConfigLoader.toJson(config)).global_config.loot_tables.get(0).entries.get(0);
         assertEquals(entry.stack_data, restored.stack_data); assertEquals("Saved", restored.custom_item_name);
         assertEquals("customrecipe:custom_item/saved", restored.source_reference); assertNotSame(entry, restored);
@@ -290,12 +291,12 @@ final class CustomLootTablesRegressionTest {
 
         assertTrue(preview.available());
         assertEquals("chest", preview.type());
-        assertEquals("1\u20133", preview.poolRolls().get(0));
+        assertEquals("1–3", preview.poolRolls().get(0));
         assertTrue(preview.conditional());
         assertFalse(preview.dynamic());
         assertEquals(3, preview.entries().size());
         LootTablePreview.Entry diamond = preview.entries().stream()
-                .filter(entry -> entry.itemId().equals("minecraft:diamond")).findFirst().orElseThrow();
+                .filter(entry -> entry.itemId().equals("minecraft:diamond")).findFirst().orElseThrow(IllegalStateException::new);
         assertEquals(3, diamond.weight());
         assertEquals(1, diamond.minCount());
         assertEquals(4, diamond.maxCount());
@@ -306,13 +307,13 @@ final class CustomLootTablesRegressionTest {
 
     @Test
     void previewParserReportsUnavailableAndDynamicTablesSafely() {
-        LootTablePreview missing = LootTablePreviewParser.parse("test:missing", reader(Map.of(), Map.of()));
+        LootTablePreview missing = LootTablePreviewParser.parse("test:missing", reader(java.util.Collections.emptyMap(), java.util.Collections.emptyMap()));
         assertFalse(missing.available());
 
         Map<String, String> tables = Map.of("test:dynamic", """
                 {"pools":[{"rolls":1,"entries":[{"type":"minecraft:dynamic","name":"minecraft:contents"}]}]}
                 """);
-        LootTablePreview dynamic = LootTablePreviewParser.parse("test:dynamic", reader(tables, Map.of()));
+        LootTablePreview dynamic = LootTablePreviewParser.parse("test:dynamic", reader(tables, java.util.Collections.emptyMap()));
         assertTrue(dynamic.available());
         assertTrue(dynamic.dynamic());
     }
@@ -325,8 +326,7 @@ final class CustomLootTablesRegressionTest {
 
     @Test
     void resourceIndexKeepsModNamespaceAndPluralLootTablePath() {
-        assertEquals("examplemod:chests/cache", LootTableInjector.tableIdFromResource(
-                new ResourceLocation("examplemod", "loot_tables/chests/cache.json")));
+        assertEquals("examplemod:chests/cache", LootTableInjector.tableIdFromResource(new ResourceLocation("examplemod", "loot_tables/chests/cache.json")));
         assertNull(LootTableInjector.tableIdFromResource(new ResourceLocation("examplemod", "recipes/cache.json")));
     }
 
@@ -346,9 +346,9 @@ final class CustomLootTablesRegressionTest {
 
     @Test
     void worldIdsAreStableButIsolatedBySavePath() {
-        String first = WorldLootTableAssignments.worldId(Path.of("test-saves", "world-a"));
-        String same = WorldLootTableAssignments.worldId(Path.of("test-saves", ".", "world-a"));
-        String other = WorldLootTableAssignments.worldId(Path.of("test-saves", "world-b"));
+        String first = WorldLootTableAssignments.worldId(java.nio.file.Paths.get("test-saves", "world-a"));
+        String same = WorldLootTableAssignments.worldId(java.nio.file.Paths.get("test-saves", ".", "world-a"));
+        String other = WorldLootTableAssignments.worldId(java.nio.file.Paths.get("test-saves", "world-b"));
 
         assertEquals(first, same);
         assertTrue(first.startsWith("world-"));
@@ -362,7 +362,7 @@ final class CustomLootTablesRegressionTest {
         table.mode = mode;
         table.enabled = enabled;
         table.entries.clear();
-        table.entries.addAll(java.util.List.of(entries));
+        table.entries.addAll(Java8.list(entries));
         return table;
     }
 
@@ -414,13 +414,13 @@ final class CustomLootTablesRegressionTest {
             expected.global_config.loot_tables.add(table("example:chests/recovered_" + index,
                     "append", true, entry("minecraft:diamond", 1, 1, 1)));
         }
-        Files.writeString(primary, "{broken-json");
-        Files.writeString(primary.resolveSibling("customloottables.json.bak"), ConfigLoader.toJson(expected));
+        Java8.writeString(primary, "{broken-json");
+        Java8.writeString(primary.resolveSibling("customloottables.json.bak"), ConfigLoader.toJson(expected));
 
         ModConfig recovered = ConfigLoader.loadFromPath(primary);
 
         assertEquals(24, recovered.global_config.loot_tables.size());
-        assertEquals(24, ConfigLoader.fromJson(Files.readString(primary)).global_config.loot_tables.size(),
+        assertEquals(24, ConfigLoader.fromJson(Java8.readString(primary)).global_config.loot_tables.size(),
                 "Recovery must also repair the primary file for the next launch");
         assertTrue(Files.list(directory).anyMatch(path -> path.getFileName().toString().contains(".invalid-")),
                 "The invalid primary must be preserved for diagnosis");
@@ -430,14 +430,14 @@ final class CustomLootTablesRegressionTest {
     void invalidPrimaryPrefersTheRichestValidRecoveryInsteadOfAnewerEmptyFile(@TempDir Path directory)
             throws Exception {
         Path primary = directory.resolve("customloottables.json");
-        Files.writeString(primary, "{broken-json");
+        Java8.writeString(primary, "{broken-json");
         Path previous = primary.resolveSibling("customloottables.json.previous");
         ModConfig rich = new ModConfig();
         rich.global_config.loot_tables.add(table("example:chests/kept", "append", true,
                 entry("minecraft:diamond", 1, 1, 1)));
-        Files.writeString(previous, ConfigLoader.toJson(rich));
+        Java8.writeString(previous, ConfigLoader.toJson(rich));
         Path emptyBackup = primary.resolveSibling("customloottables.json.bak");
-        Files.writeString(emptyBackup, ConfigLoader.toJson(new ModConfig()));
+        Java8.writeString(emptyBackup, ConfigLoader.toJson(new ModConfig()));
         Files.setLastModifiedTime(emptyBackup, java.nio.file.attribute.FileTime.fromMillis(
                 Files.getLastModifiedTime(previous).toMillis() + 1_000));
 
@@ -451,14 +451,14 @@ final class CustomLootTablesRegressionTest {
     void validEmptyPrimaryCanExplicitlyRecoverIgnoredBackup(@TempDir Path directory) throws Exception {
         Path primary = directory.resolve("customloottables.json");
         ModConfig empty = new ModConfig();
-        Files.writeString(primary, ConfigLoader.toJson(empty));
+        Java8.writeString(primary, ConfigLoader.toJson(empty));
 
         ModConfig backup = new ModConfig();
         backup.global_config.loot_tables.add(table("example:chests/recovered", "append", true,
                 entry("minecraft:diamond", 1, 1, 1)));
         backup.global_config.loot_tables.add(table("example:chests/second", "append", true,
                 entry("minecraft:emerald", 1, 1, 1)));
-        Files.writeString(primary.resolveSibling("customloottables.json.bak"), ConfigLoader.toJson(backup));
+        Java8.writeString(primary.resolveSibling("customloottables.json.bak"), ConfigLoader.toJson(backup));
 
         ConfigLoader.RecoveryPreview preview = ConfigLoader.previewRecovery(primary, empty);
         ConfigLoader.RecoveryResult recovered = ConfigLoader.recoverMissingFromBackup(primary, empty);
@@ -467,7 +467,7 @@ final class CustomLootTablesRegressionTest {
         assertEquals(2, preview.missingTables());
         assertEquals(2, recovered.addedTables());
         assertEquals(2, empty.global_config.loot_tables.size());
-        assertEquals(0, ConfigLoader.fromJson(Files.readString(primary)).global_config.loot_tables.size(),
+        assertEquals(0, ConfigLoader.fromJson(Java8.readString(primary)).global_config.loot_tables.size(),
                 "Recovery stays staged until the user explicitly presses Save");
     }
 
@@ -478,21 +478,21 @@ final class CustomLootTablesRegressionTest {
         previous.global_config.loot_tables.add(table("example:chests/previous", "append", true,
                 entry("minecraft:diamond", 1, 1, 1)));
         String previousJson = ConfigLoader.toJson(previous);
-        Files.writeString(primary, previousJson);
+        Java8.writeString(primary, previousJson);
 
         ModConfig replacement = new ModConfig();
         replacement.global_config.loot_tables.add(table("example:chests/replacement", "append", true,
                 entry("minecraft:emerald", 1, 1, 1)));
 
         assertTrue(ConfigLoader.savePreparedToPath(primary, ConfigLoader.prepareForSave(replacement)));
-        assertEquals("example:chests/previous", ConfigLoader.fromJson(Files.readString(
+        assertEquals("example:chests/previous", ConfigLoader.fromJson(Java8.readString(
                 primary.resolveSibling("customloottables.json.previous"))).global_config.loot_tables.get(0).id);
         assertEquals("example:chests/replacement",
-                ConfigLoader.fromJson(Files.readString(primary)).global_config.loot_tables.get(0).id);
+                ConfigLoader.fromJson(Java8.readString(primary)).global_config.loot_tables.get(0).id);
         Path history = directory.resolve("customloottables-backups");
         assertTrue(Files.isDirectory(history));
         assertEquals(1L, Files.list(history).count());
-        assertEquals("example:chests/replacement", ConfigLoader.fromJson(Files.readString(
+        assertEquals("example:chests/replacement", ConfigLoader.fromJson(Java8.readString(
                 primary.resolveSibling("customloottables.json.last-known-good")))
                 .global_config.loot_tables.get(0).id);
     }
@@ -506,7 +506,7 @@ final class CustomLootTablesRegressionTest {
         assertTrue(ConfigLoader.savePreparedToPath(primary, ConfigLoader.prepareForSave(rich)));
 
         assertTrue(ConfigLoader.savePreparedToPath(primary, ConfigLoader.prepareForSave(new ModConfig())));
-        ModConfig mirror = ConfigLoader.fromJson(Files.readString(
+        ModConfig mirror = ConfigLoader.fromJson(Java8.readString(
                 primary.resolveSibling("customloottables.json.last-known-good")));
 
         assertNotNull(mirror);
@@ -523,7 +523,7 @@ final class CustomLootTablesRegressionTest {
         config.global_config.loot_tables.add(table("example:chests/first_save", "append", true,
                 entry("minecraft:emerald", 1, 1, 1)));
         assertTrue(ConfigLoader.savePreparedToPath(primary, ConfigLoader.prepareForSave(config)));
-        Files.writeString(primary, "{corrupted-after-save");
+        Java8.writeString(primary, "{corrupted-after-save");
 
         ModConfig recovered = ConfigLoader.loadFromPath(primary);
 
@@ -539,7 +539,7 @@ final class CustomLootTablesRegressionTest {
         LootTableDefinition currentTable = table("example:chests/current", "replace", true,
                 entry("minecraft:emerald", 1, 1, 1));
         current.getOrCreateWorldConfig("world-a", "Current name").loot_tables.add(currentTable);
-        Files.writeString(primary, ConfigLoader.toJson(current));
+        Java8.writeString(primary, ConfigLoader.toJson(current));
 
         ModConfig backup = new ModConfig();
         backup.getOrCreateWorldConfig("world-a", "Backup name").loot_tables.add(
@@ -551,7 +551,7 @@ final class CustomLootTablesRegressionTest {
         backup.getOrCreateWorldConfig("world-b", "Recovered World").loot_tables.add(
                 table("example:chests/other_world", "append", true,
                         entry("minecraft:iron_ingot", 1, 1, 1)));
-        Files.writeString(primary.resolveSibling("customloottables.json.previous"), ConfigLoader.toJson(backup));
+        Java8.writeString(primary.resolveSibling("customloottables.json.previous"), ConfigLoader.toJson(backup));
 
         ConfigLoader.RecoveryPreview preview = ConfigLoader.previewRecovery(primary, current);
         ConfigLoader.RecoveryResult recovered = ConfigLoader.recoverMissingFromBackup(primary, current);
@@ -573,7 +573,7 @@ final class CustomLootTablesRegressionTest {
         valid.global_config.loot_tables.add(table("example:chests/valid", "append", true,
                 entry("minecraft:diamond", 1, 1, 1)));
         String original = ConfigLoader.toJson(valid);
-        Files.writeString(primary, original);
+        Java8.writeString(primary, original);
 
         ModConfig invalid = new ModConfig();
         invalid.global_config.loot_tables.add(table("example:chests/invalid", "append", true,
@@ -582,7 +582,7 @@ final class CustomLootTablesRegressionTest {
 
         assertFalse(prepared.problems().isEmpty());
         assertFalse(ConfigLoader.savePreparedToPath(primary, prepared));
-        assertEquals(original, Files.readString(primary));
+        assertEquals(original, Java8.readString(primary));
         assertFalse(Files.exists(primary.resolveSibling("customloottables.json.tmp")));
     }
 
@@ -602,16 +602,16 @@ final class CustomLootTablesRegressionTest {
                   }]
                 }
                 """;
-        Files.writeString(primary, legacy);
+        Java8.writeString(primary, legacy);
 
         ModConfig migrated = ConfigLoader.loadFromPath(primary);
         Path backup = primary.resolveSibling("customloottables.json.legacy-backup");
 
         assertEquals(1, migrated.global_config.loot_tables.size());
-        assertEquals(legacy, Files.readString(backup));
-        Files.writeString(primary, legacy.replace("legacy", "legacy_changed"));
+        assertEquals(legacy, Java8.readString(backup));
+        Java8.writeString(primary, legacy.replace("legacy", "legacy_changed"));
         ConfigLoader.loadFromPath(primary);
-        assertEquals(legacy, Files.readString(backup), "The one-time legacy backup must never be replaced");
+        assertEquals(legacy, Java8.readString(backup), "The one-time legacy backup must never be replaced");
     }
 
     @Test
@@ -625,7 +625,7 @@ final class CustomLootTablesRegressionTest {
         ModConfig restored = ConfigLoader.fromJson(ConfigLoader.prepareForSave(new ModConfig()).json());
 
         assertNotNull(restored);
-        assertFalse(restored.saved_with_mod_version.isBlank());
-        assertFalse(restored.saved_with_minecraft_version.isBlank());
+        assertFalse(restored.saved_with_mod_version.trim().isEmpty());
+        assertFalse(restored.saved_with_minecraft_version.trim().isEmpty());
     }
 }

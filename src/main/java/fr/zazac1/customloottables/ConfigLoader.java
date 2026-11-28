@@ -287,7 +287,7 @@ public final class ConfigLoader {
                 if (!"item".equals(entry.entry_type) && !entry.raw_json.trim().isEmpty()) continue;
                 ResourceLocation itemId = entry.item_id.length() <= MAX_IDENTIFIER_CHARS
                         ? ResourceLocation.tryParse(entry.item_id) : null;
-                if (itemId == null || !Registry.ITEM.containsKey(itemId)) {
+                if (itemId == null || !Registry.ITEM.keySet().contains(itemId)) {
                     problems.add(targetName + " — " + table.id + ": unknown item " + entry.item_id);
                 }
             }

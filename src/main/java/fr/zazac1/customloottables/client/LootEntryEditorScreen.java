@@ -1,4 +1,5 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import fr.zazac1.customloottables.LootEntryDefinition;
 import fr.zazac1.customloottables.LootTableDefinition;
@@ -41,18 +42,21 @@ final class LootEntryEditorScreen extends StyledScreen {
         weightField = numberField(left, 88, 78, draft.weight);
         minField = numberField(left + 91, 88, 78, draft.min_count);
         maxField = numberField(left + 182, 88, 78, draft.max_count);
-        weightField.setResponder(value -> draft.weight = parse(value, 1, 10_000));
-        minField.setResponder(value -> {
+        weightField .setResponder(value -> draft.weight = parse(value, 1, 10_000));
+        minField .setResponder(value -> {
             draft.min_count = parse(value, 1, 99);
             int typedMaximum = parse(maxField.getValue(), 1, 99);
             draft.max_count = Math.max(draft.min_count, typedMaximum);
-            if (typedMaximum < draft.min_count) maxField.setValue(Integer.toString(draft.min_count));
+            if (typedMaximum < draft.min_count) {
+                maxField .setValue(Integer.toString(draft.min_count));
+            }
         });
-        maxField.setResponder(value -> draft.max_count = Math.max(draft.min_count, parse(value, 1, 99)));
+        maxField .setResponder(value ->
+                draft.max_count = Math.max(draft.min_count, parse(value, 1, 99)));
         addRenderableWidget(Button.builder(new net.minecraft.util.text.TranslationTextComponent("customloottables.button.cancel"),
-                button -> onClose()).bounds(width / 2 - 104, height - 28, 100, 20).build());
+                button -> onClose()) .bounds(width / 2 - 104, height - 28, 100, 20).build());
         addRenderableWidget(Button.builder(new net.minecraft.util.text.TranslationTextComponent("customloottables.button.save"),
-                button -> save()).bounds(width / 2 + 4, height - 28, 100, 20).build());
+                button -> save()) .bounds(width / 2 + 4, height - 28, 100, 20).build());
     }
 
     private EditBox field(int x, int y, int width, String value, int maxLength) {
@@ -65,13 +69,22 @@ final class LootEntryEditorScreen extends StyledScreen {
 
     private EditBox numberField(int x, int y, int width, int value) {
         EditBox field = field(x, y, width, Integer.toString(value), 5);
-        field.setFilter(text -> text.isEmpty() || text.chars().allMatch(Character::isDigit));
+        keepDigitsOnly(field);
         return field;
+    }
+
+    private static void keepDigitsOnly(EditBox field) {
+        field.setResponder(text -> {
+            String digits = text.chars().filter(Character::isDigit)
+                    .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
+                    .toString();
+            if (!digits.equals(text)) field.setValue(digits);
+        });
     }
 
     private List<ResourceLocation> suggestions() {
         String query = itemField == null ? "" : itemField.getValue().trim().toLowerCase(Locale.ROOT);
-        if (query.isEmpty()) return fr.zazac1.customloottables.Java8.list();
+        if (query.isEmpty()) return Java8.list();
         return Registry.ITEM.keySet().stream()
                 .filter(id -> id.toString().toLowerCase(Locale.ROOT).contains(query))
                 .sorted()
@@ -81,7 +94,7 @@ final class LootEntryEditorScreen extends StyledScreen {
 
     private void save() {
         ResourceLocation itemId = ResourceLocation.tryParse(itemField.getValue().trim());
-        if (itemId == null || !Registry.ITEM.containsKey(itemId)) {
+        if (itemId == null || !Registry.ITEM.keySet().contains(itemId)) {
             error = new net.minecraft.util.text.TranslationTextComponent("customloottables.error.unknown_item").getString();
             return;
         }
@@ -120,7 +133,7 @@ final class LootEntryEditorScreen extends StyledScreen {
             ResourceLocation id = suggestions.get(i);
             int y = 116 + i * 22;
             context.fill(left, y, left + 260, y + 20, 0x77000000);
-            context.renderItem(new ItemStack(Registry.ITEM.get(id)), left + 2, y + 2);
+            context.renderItem(ClientLootStacks.stack(id), left + 2, y + 2);
             context.drawString(font, id.toString(), left + 23, y + 6, ScreenStyle.TEXT);
         }
         if (!error.trim().isEmpty()) context.drawCenteredString(font, error, width / 2, height - 44, ScreenStyle.RED);

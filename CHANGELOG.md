@@ -2,6 +2,16 @@
 
 ## 1.2.6+1.16.5
 
+- Complete the reference editor workflow: indexed bulk search, indirect source tables, exclusions and restoration of the state before the last bulk change.
+- Add the searchable vanilla/modded enchantment catalogue, item compatibility filters, warnings and independent chance/level weights.
+- Cache the item palette and load Custom Recipes metadata without eagerly constructing stacks; discover mod tables from archives and development folders before opening a world.
+- Keep all condition presets, nested AND/OR/NOT groups, multi-pool editing, number ranges, previews, imports and exports available in the legacy client.
+- Apply configured loot after the complete native reload, including user datapacks, while preserving existing runtime pools/functions. Reject invalid overrides without dropping their conditions.
+- Backport modern predicate fields, registry selector lists/tags and exploration maps to the real 1.16 APIs; preserve map destinations, decorations, zoom and search settings.
+- Keep controls usable in compact windows, including paged condition forms and scrollable enchantment levels.
+- Add isolated Java 8 server/client validation and port the reference regression suite. See TESTING.md.
+
+
 - Preserve composed sequence functions when exporting to Minecraft 26.3, while still converting sequence loot entries correctly.
 
 - Preserve legacy table roll counts in the runtime pool provider and exported datapack.

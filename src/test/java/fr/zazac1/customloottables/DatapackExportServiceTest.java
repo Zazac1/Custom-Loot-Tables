@@ -23,6 +23,28 @@ final class DatapackExportServiceTest {
     @TempDir Path temporaryDirectory;
 
     @Test
+    void legacyMapExportKeepsTheChosenDestinationAndDecoration() {
+        LootTableDefinition table = replaceTable("minecraft:chests/maps", "minecraft:map", 1, 1);
+        MapGenerationDefinition map = new MapGenerationDefinition();
+        table.effectivePools().get(0).entries.get(0).map_generation = map;
+        map.enabled = true; map.modified = true; map.decoration = "minecraft:red_x";
+        DatapackExportService.Analysis analysis = DatapackExportService.analyze(Java8.list(table), DatapackExportService.profile("1.16.5"));
+        assertEquals(1, analysis.exportableCount());
+        com.google.gson.JsonArray functions = analysis.tables().get(0).json().getAsJsonArray("pools").get(0).getAsJsonObject()
+                .getAsJsonArray("entries").get(0).getAsJsonObject().getAsJsonArray("functions");
+        JsonObject function = null;
+        for (com.google.gson.JsonElement value : functions) if ("minecraft:exploration_map".equals(value.getAsJsonObject().get("function").getAsString())) function = value.getAsJsonObject();
+        assertNotNull(function);
+        assertEquals("buried_treasure", function.get("destination").getAsString());
+        assertEquals("red_x", function.get("decoration").getAsString());
+        assertEquals("minecraft:on_treasure_maps", map.destination, "Export must not change the portable draft");
+        map.destination = "#minecraft:village";
+        analysis = DatapackExportService.analyze(Java8.list(table), DatapackExportService.profile("1.16.5"));
+        assertEquals(0, analysis.exportableCount(), "A vanilla datapack cannot replace the mod's configured-variant resolver");
+        assertFalse(analysis.tables().get(0).reasons().isEmpty());
+    }
+
+    @Test
     void profilesUseMaintainedVersionFormatsAndFolderNames() {
         assertEquals(15, DatapackExportService.profile("1.20.1").dataMajor());
         assertEquals("loot_tables", DatapackExportService.profile("1.20.1").lootDirectory());

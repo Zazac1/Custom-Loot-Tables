@@ -246,6 +246,37 @@ public final class DatapackExportService {
     private static void adaptSchema(JsonObject root, VersionProfile profile, List<String> reasons) {
         if (profile.schema() == Schema.LEGACY) adaptLegacyConditions(root, reasons);
         else if (profile.schema() == Schema.DATA_COMPONENTS_26_3) adapt26_3Modifiers(root);
+        if ("1.16.5".equals(profile.minecraftVersion())) adaptLegacyMaps(root, reasons);
+    }
+
+    private static void adaptLegacyMaps(JsonElement root, List<String> reasons) {
+        visitObjects(root, object -> {
+            if (!object.has("function") || !"minecraft:exploration_map".equals(object.get("function").getAsString())) return;
+            if (object.has("destination")) {
+                String destination = object.get("destination").isJsonPrimitive() ? object.get("destination").getAsString() : "";
+                boolean tagged = destination.startsWith("#");
+                if (tagged) destination = destination.substring(1);
+                switch (destination) {
+                    case "minecraft:on_treasure_maps": destination = "minecraft:buried_treasure"; tagged = false; break;
+                    case "minecraft:on_woodland_explorer_maps": destination = "minecraft:mansion"; tagged = false; break;
+                    case "minecraft:on_ocean_explorer_maps": destination = "minecraft:monument"; tagged = false; break;
+                    case "minecraft:on_jungle_explorer_maps": destination = "minecraft:jungle_pyramid"; tagged = false; break;
+                    case "minecraft:on_swamp_explorer_maps": destination = "minecraft:swamp_hut"; tagged = false; break;
+                    default: break;
+                }
+                if (tagged || !Java8.set("minecraft:buried_treasure", "minecraft:mansion", "minecraft:monument", "minecraft:jungle_pyramid",
+                        "minecraft:desert_pyramid", "minecraft:swamp_hut", "minecraft:igloo", "minecraft:village", "minecraft:pillager_outpost",
+                        "minecraft:mineshaft", "minecraft:ruined_portal", "minecraft:shipwreck", "minecraft:ocean_ruin", "minecraft:fortress",
+                        "minecraft:bastion_remnant", "minecraft:nether_fossil", "minecraft:stronghold", "minecraft:endcity").contains(destination)) {
+                    reasons.add("The exploration-map destination requires the mod's structure-tag/variant resolver and cannot be exported losslessly to vanilla 1.16.5.");
+                } else object.addProperty("destination", destination.substring("minecraft:".length()));
+            }
+            if (object.has("decoration")) {
+                String decoration = object.get("decoration").getAsString();
+                try { object.addProperty("decoration", LegacyExplorationMapLootFunction.decoration(decoration).name().toLowerCase(Locale.ROOT)); }
+                catch (RuntimeException error) { reasons.add("The map decoration does not exist in Minecraft 1.16.5: " + decoration); }
+            }
+        });
     }
 
     private static void adaptLegacyConditions(JsonElement element, List<String> reasons) {

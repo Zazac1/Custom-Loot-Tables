@@ -1,4 +1,5 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import com.google.gson.Gson;
 import fr.zazac1.customloottables.ConfigLoader;
@@ -6,11 +7,13 @@ import fr.zazac1.customloottables.ModNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ResourceLocation;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 final class ClientNetworking {
     private static final int MAX_CONFIG_CHARS = 1_000_000;
     private static final Gson GSON = new Gson();
     private static BiConsumer<Boolean, String> saveCallback;
+    private static Consumer<fr.zazac1.customloottables.LootTablePreview> previewCallback;
 
     static boolean canManageServer() {
         Minecraft client = Minecraft.getInstance();
@@ -20,6 +23,10 @@ final class ClientNetworking {
     }
 
     static boolean save(fr.zazac1.customloottables.ModConfig config, BiConsumer<Boolean, String> callback) {
+        return save(ConfigLoader.toJson(config), callback);
+    }
+
+    static boolean save(String json, BiConsumer<Boolean, String> callback) {
         if (!canManageServer()) {
             callback.accept(false, "The server editor is not available for this connection.");
             return false;
@@ -28,7 +35,6 @@ final class ClientNetworking {
             callback.accept(false, "A server save is already in progress.");
             return false;
         }
-        String json = ConfigLoader.toJson(config);
         if (json.length() > MAX_CONFIG_CHARS) {
             callback.accept(false, "The configuration is too large to send to the server.");
             return false;
@@ -39,9 +45,23 @@ final class ClientNetworking {
     }
 
     static boolean requestPreview(String tableId) {
+        return requestPreview(tableId, null);
+    }
+
+    static boolean requestPreview(String tableId,
+                                  Consumer<fr.zazac1.customloottables.LootTablePreview> callback) {
         if (!canManageServer() || tableId == null || tableId.length() > 512
-                || ResourceLocation.tryParse(tableId) == null) return false;
+                || ResourceLocation.tryParse(tableId) == null || previewCallback != null) return false;
+        previewCallback = callback;
         ModNetworking.sendPreviewRequest(tableId);
+        return true;
+    }
+
+    static boolean completePreview(fr.zazac1.customloottables.LootTablePreview preview) {
+        Consumer<fr.zazac1.customloottables.LootTablePreview> callback = previewCallback;
+        previewCallback = null;
+        if (callback == null) return false;
+        callback.accept(preview);
         return true;
     }
 
@@ -59,7 +79,6 @@ final class ClientNetworking {
     }
 
     @com.github.bsideup.jabel.Desugar
-
     private record SaveResult(boolean saved, String code, String message) {}
 
     private ClientNetworking() {}

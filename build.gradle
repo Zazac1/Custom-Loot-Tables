@@ -45,7 +45,6 @@ minecraft {
         client {
             workingDirectory project.file('run/client')
             mods { "${project.mod_id}" { source sourceSets.localDevelopment } }
-            arg '-mixin.config=customloottables.development.mixins.json'
         }
         server { workingDirectory project.file('run/server'); args '--nogui' }
     }
@@ -141,3 +140,13 @@ tasks.withType(JavaExec).configureEach {
     if (name in ['runClient', 'runServer']) { javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) } }
 }
 
+
+if (project.hasProperty('runtimeValidation')) {
+    sourceSets.main.java.srcDir 'validation/src/main/java'
+    minecraft.runs.configureEach {
+        property 'customloottables.runtimeValidation', 'true'
+        property 'customloottables.testConfigDir', project.file("build/runtime-validation-${name}/config").absolutePath
+        workingDirectory project.file("build/runtime-validation-${name}")
+        property 'forge.logging.console.level', 'info'
+    }
+}

@@ -20,6 +20,11 @@ public final class RuntimeLootObservationService {
     private static final Map<LootTable, ResourceLocation> TABLE_IDS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
 
     public static void registerLoadedTable(ResourceLocation id, LootTable table) { if (id != null && table != null) TABLE_IDS.put(table, id); }
+    public static void observe(LootTable table, IInventory inventory) {
+        ResourceLocation id = TABLE_IDS.get(table);
+        if (id != null) observe(id, inventory);
+    }
+    public static void observe(ResourceLocation id, IInventory inventory) { observe(id, inventory, 1); }
     public static Sample claimSample(LootTable table) {
         ResourceLocation id = TABLE_IDS.get(table); if (id == null) return null;
         AtomicInteger counter = SAMPLE_COUNTS.computeIfAbsent(id.toString(), ignored -> new AtomicInteger());

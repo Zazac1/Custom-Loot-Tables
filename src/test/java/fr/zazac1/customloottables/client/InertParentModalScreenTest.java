@@ -1,74 +1,76 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import fr.zazac1.customloottables.client.compat.Button;
-import fr.zazac1.customloottables.client.compat.GuiGraphics;
-import fr.zazac1.customloottables.client.compat.LegacyScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.util.text.ITextComponent;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class InertParentModalScreenTest {
     @Test
-    void parentWidgetsAndFocusAreRestoredEvenWhenRenderingFails() {
+    void inertParentRenderingRestoresVisibilityAndFocusEvenAfterFailure() {
         TestParent parent = new TestParent();
-        Button button = parent.attachButton();
-        button.changeFocus(true);
-        parent.setFocused(button);
+        Button visible = parent.attach(true);
+        Button alreadyHidden = parent.attach(false);
+        parent.setFocused(visible);
 
         assertThrows(IllegalStateException.class, () -> InertParentModalScreen.withInertParent(parent, () -> {
-            assertFalse(button.active);
-            assertFalse(button.visible);
-            assertFalse(button.isFocused());
-            assertEquals(null, parent.getFocused());
+            assertFalse(visible.visible);
+            assertFalse(alreadyHidden.visible);
+            assertNull(parent.getFocused());
             throw new IllegalStateException("render failed");
         }));
 
-        assertTrue(button.active);
-        assertTrue(button.visible);
-        assertTrue(button.isFocused());
-        assertSame(button, parent.getFocused());
+        assertTrue(visible.visible);
+        assertFalse(alreadyHidden.visible);
+        assertSame(visible, parent.getFocused());
     }
 
     @Test
-    void modalConsumesInputAndEscapeCancels() {
-        TestParent parent = new TestParent();
-        TestModal modal = new TestModal(parent);
+    void modalConsumesEveryInputAndEscapeUsesCancel() {
+        AtomicInteger cancels = new AtomicInteger();
+        TestModal modal = new TestModal(new TestParent(), cancels::incrementAndGet);
 
-        assertTrue(modal.mouseClicked(4, 4, 0));
-        assertTrue(modal.mouseReleased(4, 4, 0));
-        assertTrue(modal.mouseDragged(4, 4, 0, 1, 1));
-        assertTrue(modal.mouseScrolled(4, 4, 1));
+        assertTrue(modal.mouseClicked(-50, -50, 0));
+        assertTrue(modal.mouseReleased(-50, -50, 0));
+        assertTrue(modal.mouseDragged(-50, -50, 0, 3, 4));
+        assertTrue(modal.mouseScrolled(-50, -50, 1));
+        assertTrue(modal.keyPressed(GLFW.GLFW_KEY_A, 0, 0));
         assertTrue(modal.keyReleased(GLFW.GLFW_KEY_A, 0, 0));
         assertTrue(modal.charTyped('a', 0));
         assertTrue(modal.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
-        assertEquals(1, modal.cancels);
+        assertEquals(1, cancels.get());
     }
 
-    private static final class TestParent extends LegacyScreen {
-        TestParent() {
-            super(new net.minecraft.util.text.StringTextComponent("parent"));
-        }
+    private static final class TestParent extends Screen {
+        TestParent() { super(new net.minecraft.util.text.StringTextComponent("")); }
 
-        Button attachButton() {
-            return addRenderableWidget(Button.builder(new net.minecraft.util.text.StringTextComponent("button"), ignored -> {})
-                    .bounds(0, 0, 20, 20).build());
+        Button attach(boolean visible) {
+            Button button = Button.builder(new net.minecraft.util.text.StringTextComponent("parent"), ignored -> {})
+                    .bounds(0, 0, 20, 20).build();
+            button.visible = visible;
+            return addButton(button);
         }
     }
 
     private static final class TestModal extends InertParentModalScreen {
-        int cancels;
+        private final Runnable cancel;
 
-        TestModal(TestParent parent) {
+        TestModal(Screen parent, Runnable cancel) {
             super(new net.minecraft.util.text.StringTextComponent("modal"), parent);
+            this.cancel = cancel;
         }
 
-        @Override protected void cancelModal() { cancels++; }
-
-        @Override public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {}
+        @Override protected void cancelModal() { cancel.run(); }
     }
 }

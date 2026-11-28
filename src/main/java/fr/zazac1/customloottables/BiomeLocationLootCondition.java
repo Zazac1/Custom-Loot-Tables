@@ -25,48 +25,31 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /** Checks the biome at the loot origin without vanilla's unrelated canSetBlock guard. */
 public final class BiomeLocationLootCondition implements ILootCondition {
-    private final String selector;
-    public BiomeLocationLootCondition(String selector) { this.selector = selector == null ? "" : selector.trim(); }
-    public String selector() { return selector; }
+    private final JsonElement selectors;
+    public BiomeLocationLootCondition(String selector) { this(LegacyWorldgenSelectors.selector(selector)); }
+    private BiomeLocationLootCondition(JsonElement selectors) { LegacyWorldgenSelectors.values(selectors); this.selectors = Java8.jsonCopy(selectors); }
+    public String selector() { return readSelector(selectors); }
     @Override public LootConditionType getType() { return CustomLootTablesMod.BIOME_LOCATION_CONDITION; }
     @Override public boolean test(LootContext context) {
-        // LootParameters.ORIGIN is the 1.16 MCP name of modern LootContextParameters.ORIGIN.
         Vector3d origin = context.getParamOrNull(LootParameters.ORIGIN);
         if (origin == null) return false;
         Biome biome = context.getLevel().getBiome(new BlockPos(origin));
-        ResourceLocation biomeId = context.getLevel().registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getKey(biome);
-        ResourceLocation dimension = context.getLevel().dimension().location();
-        if (selector.startsWith("#")) {
-            ResourceLocation tagId = ResourceLocation.tryParse(selector.substring(1));
-            if (tagId != null) {
-                // ITag is the 1.16 registry-backed equivalent of modern TagKey/HolderSet membership.
-                ITagCollection<Biome> biomeTags = context.getLevel().getServer().getTags()
-                    .getCustomTypeCollection(ForgeRegistries.BIOMES);
-                ITag<Biome> tag = biomeTags.getTag(tagId);
-                if (tag != null) return tag.contains(biome);
-            }
+        ResourceLocation id = context.getLevel().registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getKey(biome);
+        for (String selector : LegacyWorldgenSelectors.values(selectors)) {
+            if (LegacyWorldgenSelectors.biomeMatches(context.getLevel(), selector, biome, id)) return true;
         }
-        return matches(selector, biomeId, biome.getBiomeCategory(), dimension);
+        return false;
     }
     static boolean matches(String selector, ResourceLocation biomeId, Biome.Category category, ResourceLocation dimension) {
-        if (selector == null || biomeId == null) return false;
-        String cleaned = selector.trim().toLowerCase(Locale.ROOT);
-        if (!cleaned.startsWith("#")) return cleaned.equals(biomeId.toString());
-        String tag = cleaned.substring(1);
-        if (tag.endsWith("is_overworld")) return dimension != null && "minecraft:overworld".equals(dimension.toString());
-        if (tag.endsWith("is_nether")) return dimension != null && "minecraft:the_nether".equals(dimension.toString());
-        if (tag.endsWith("is_end")) return dimension != null && "minecraft:the_end".equals(dimension.toString());
-        if (tag.endsWith("is_ocean")) return category == Biome.Category.OCEAN;
-        return false;
+        return LegacyWorldgenSelectors.biomeMatches(null, selector, null, biomeId);
     }
     @Override public Set<LootParameter<?>> getReferencedContextParams() { return Collections.<LootParameter<?>>singleton(LootParameters.ORIGIN); }
     public static final class Serializer implements ILootSerializer<BiomeLocationLootCondition> {
         @Override public void serialize(JsonObject json, BiomeLocationLootCondition value, JsonSerializationContext context) {
-            if (value.selector.startsWith("#")) json.addProperty("biomes", value.selector);
-            else { JsonArray array = new JsonArray(); array.add(value.selector); json.add("biomes", array); }
+            json.add("biomes", Java8.jsonCopy(value.selectors));
         }
         @Override public BiomeLocationLootCondition deserialize(JsonObject json, JsonDeserializationContext context) {
-            return new BiomeLocationLootCondition(readSelector(json.get("biomes")));
+            return new BiomeLocationLootCondition(json.get("biomes"));
         }
     }
     static String readSelector(JsonElement element) {

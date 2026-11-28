@@ -1,0 +1,1039 @@
+{
+  "biome": {
+    "minecraft:allows_surface_slime_spawns": [
+      "minecraft:swamp",
+      "minecraft:mangrove_swamp"
+    ],
+    "minecraft:allows_tropical_fish_spawns_at_any_height": [
+      "minecraft:lush_caves"
+    ],
+    "minecraft:has_structure/ancient_city": [
+      "minecraft:deep_dark"
+    ],
+    "minecraft:has_structure/bastion_remnant": [
+      "minecraft:crimson_forest",
+      "minecraft:nether_wastes",
+      "minecraft:soul_sand_valley",
+      "minecraft:warped_forest"
+    ],
+    "minecraft:has_structure/buried_treasure": [
+      "#minecraft:is_beach"
+    ],
+    "minecraft:has_structure/desert_pyramid": [
+      "minecraft:desert"
+    ],
+    "minecraft:has_structure/end_city": [
+      "minecraft:end_highlands",
+      "minecraft:end_midlands"
+    ],
+    "minecraft:has_structure/igloo": [
+      "minecraft:snowy_taiga",
+      "minecraft:snowy_plains",
+      "minecraft:snowy_slopes"
+    ],
+    "minecraft:has_structure/jungle_temple": [
+      "minecraft:bamboo_jungle",
+      "minecraft:jungle"
+    ],
+    "minecraft:has_structure/mineshaft": [
+      "#minecraft:is_ocean",
+      "#minecraft:is_river",
+      "#minecraft:is_beach",
+      "#minecraft:is_mountain",
+      "#minecraft:is_hill",
+      "#minecraft:is_taiga",
+      "#minecraft:is_jungle",
+      "#minecraft:is_forest",
+      "minecraft:stony_shore",
+      "minecraft:mushroom_fields",
+      "minecraft:ice_spikes",
+      "minecraft:windswept_savanna",
+      "minecraft:desert",
+      "minecraft:savanna",
+      "minecraft:snowy_plains",
+      "minecraft:plains",
+      "minecraft:sunflower_plains",
+      "minecraft:swamp",
+      "minecraft:mangrove_swamp",
+      "minecraft:savanna_plateau",
+      "minecraft:dripstone_caves",
+      "minecraft:lush_caves",
+      "minecraft:sulfur_caves"
+    ],
+    "minecraft:has_structure/mineshaft_mesa": [
+      "#minecraft:is_badlands"
+    ],
+    "minecraft:has_structure/nether_fortress": [
+      "#minecraft:is_nether"
+    ],
+    "minecraft:has_structure/nether_fossil": [
+      "minecraft:soul_sand_valley"
+    ],
+    "minecraft:has_structure/ocean_monument": [
+      "#minecraft:is_deep_ocean"
+    ],
+    "minecraft:has_structure/ocean_ruin_cold": [
+      "minecraft:frozen_ocean",
+      "minecraft:cold_ocean",
+      "minecraft:ocean",
+      "minecraft:deep_frozen_ocean",
+      "minecraft:deep_cold_ocean",
+      "minecraft:deep_ocean"
+    ],
+    "minecraft:has_structure/ocean_ruin_warm": [
+      "minecraft:lukewarm_ocean",
+      "minecraft:warm_ocean",
+      "minecraft:deep_lukewarm_ocean"
+    ],
+    "minecraft:has_structure/pillager_outpost": [
+      "minecraft:desert",
+      "minecraft:plains",
+      "minecraft:savanna",
+      "minecraft:snowy_plains",
+      "minecraft:taiga",
+      "#minecraft:is_mountain",
+      "minecraft:grove"
+    ],
+    "minecraft:has_structure/ruined_portal_desert": [
+      "minecraft:desert"
+    ],
+    "minecraft:has_structure/ruined_portal_jungle": [
+      "#minecraft:is_jungle"
+    ],
+    "minecraft:has_structure/ruined_portal_mountain": [
+      "#minecraft:is_badlands",
+      "#minecraft:is_hill",
+      "minecraft:savanna_plateau",
+      "minecraft:windswept_savanna",
+      "minecraft:stony_shore",
+      "#minecraft:is_mountain"
+    ],
+    "minecraft:has_structure/ruined_portal_nether": [
+      "#minecraft:is_nether"
+    ],
+    "minecraft:has_structure/ruined_portal_ocean": [
+      "#minecraft:is_ocean"
+    ],
+    "minecraft:has_structure/ruined_portal_standard": [
+      "#minecraft:is_beach",
+      "#minecraft:is_river",
+      "#minecraft:is_taiga",
+      "#minecraft:is_forest",
+      "minecraft:mushroom_fields",
+      "minecraft:ice_spikes",
+      "minecraft:dripstone_caves",
+      "minecraft:lush_caves",
+      "minecraft:sulfur_caves",
+      "minecraft:savanna",
+      "minecraft:snowy_plains",
+      "minecraft:plains",
+      "minecraft:sunflower_plains"
+    ],
+    "minecraft:has_structure/ruined_portal_swamp": [
+      "minecraft:swamp",
+      "minecraft:mangrove_swamp"
+    ],
+    "minecraft:has_structure/shipwreck": [
+      "#minecraft:is_ocean"
+    ],
+    "minecraft:has_structure/shipwreck_beached": [
+      "#minecraft:is_beach"
+    ],
+    "minecraft:has_structure/stronghold": [
+      "#minecraft:is_overworld"
+    ],
+    "minecraft:has_structure/swamp_hut": [
+      "minecraft:swamp"
+    ],
+    "minecraft:has_structure/trail_ruins": [
+      "minecraft:taiga",
+      "minecraft:snowy_taiga",
+      "minecraft:old_growth_pine_taiga",
+      "minecraft:old_growth_spruce_taiga",
+      "minecraft:old_growth_birch_forest",
+      "minecraft:jungle"
+    ],
+    "minecraft:has_structure/trial_chambers": [
+      "minecraft:mushroom_fields",
+      "minecraft:deep_frozen_ocean",
+      "minecraft:frozen_ocean",
+      "minecraft:deep_cold_ocean",
+      "minecraft:cold_ocean",
+      "minecraft:deep_ocean",
+      "minecraft:ocean",
+      "minecraft:deep_lukewarm_ocean",
+      "minecraft:lukewarm_ocean",
+      "minecraft:warm_ocean",
+      "minecraft:stony_shore",
+      "minecraft:swamp",
+      "minecraft:mangrove_swamp",
+      "minecraft:snowy_slopes",
+      "minecraft:snowy_plains",
+      "minecraft:snowy_beach",
+      "minecraft:windswept_gravelly_hills",
+      "minecraft:grove",
+      "minecraft:windswept_hills",
+      "minecraft:snowy_taiga",
+      "minecraft:windswept_forest",
+      "minecraft:taiga",
+      "minecraft:plains",
+      "minecraft:meadow",
+      "minecraft:beach",
+      "minecraft:forest",
+      "minecraft:old_growth_spruce_taiga",
+      "minecraft:flower_forest",
+      "minecraft:birch_forest",
+      "minecraft:dark_forest",
+      "minecraft:pale_garden",
+      "minecraft:savanna_plateau",
+      "minecraft:savanna",
+      "minecraft:jungle",
+      "minecraft:badlands",
+      "minecraft:desert",
+      "minecraft:wooded_badlands",
+      "minecraft:jagged_peaks",
+      "minecraft:stony_peaks",
+      "minecraft:frozen_river",
+      "minecraft:river",
+      "minecraft:ice_spikes",
+      "minecraft:old_growth_pine_taiga",
+      "minecraft:sunflower_plains",
+      "minecraft:old_growth_birch_forest",
+      "minecraft:sparse_jungle",
+      "minecraft:bamboo_jungle",
+      "minecraft:eroded_badlands",
+      "minecraft:windswept_savanna",
+      "minecraft:cherry_grove",
+      "minecraft:frozen_peaks",
+      "minecraft:dripstone_caves",
+      "minecraft:lush_caves",
+      "minecraft:sulfur_caves"
+    ],
+    "minecraft:has_structure/village_desert": [
+      "minecraft:desert"
+    ],
+    "minecraft:has_structure/village_plains": [
+      "minecraft:plains",
+      "minecraft:meadow"
+    ],
+    "minecraft:has_structure/village_savanna": [
+      "minecraft:savanna"
+    ],
+    "minecraft:has_structure/village_snowy": [
+      "minecraft:snowy_plains"
+    ],
+    "minecraft:has_structure/village_taiga": [
+      "minecraft:taiga"
+    ],
+    "minecraft:has_structure/woodland_mansion": [
+      "minecraft:dark_forest",
+      "minecraft:pale_garden"
+    ],
+    "minecraft:is_badlands": [
+      "minecraft:badlands",
+      "minecraft:eroded_badlands",
+      "minecraft:wooded_badlands"
+    ],
+    "minecraft:is_beach": [
+      "minecraft:beach",
+      "minecraft:snowy_beach"
+    ],
+    "minecraft:is_deep_ocean": [
+      "minecraft:deep_frozen_ocean",
+      "minecraft:deep_cold_ocean",
+      "minecraft:deep_ocean",
+      "minecraft:deep_lukewarm_ocean"
+    ],
+    "minecraft:is_end": [
+      "minecraft:the_end",
+      "minecraft:end_highlands",
+      "minecraft:end_midlands",
+      "minecraft:small_end_islands",
+      "minecraft:end_barrens"
+    ],
+    "minecraft:is_forest": [
+      "minecraft:forest",
+      "minecraft:flower_forest",
+      "minecraft:birch_forest",
+      "minecraft:old_growth_birch_forest",
+      "minecraft:dark_forest",
+      "minecraft:pale_garden",
+      "minecraft:grove"
+    ],
+    "minecraft:is_hill": [
+      "minecraft:windswept_hills",
+      "minecraft:windswept_forest",
+      "minecraft:windswept_gravelly_hills"
+    ],
+    "minecraft:is_jungle": [
+      "minecraft:bamboo_jungle",
+      "minecraft:jungle",
+      "minecraft:sparse_jungle"
+    ],
+    "minecraft:is_mountain": [
+      "minecraft:meadow",
+      "minecraft:frozen_peaks",
+      "minecraft:jagged_peaks",
+      "minecraft:stony_peaks",
+      "minecraft:snowy_slopes",
+      "minecraft:cherry_grove"
+    ],
+    "minecraft:is_nether": [
+      "minecraft:nether_wastes",
+      "minecraft:soul_sand_valley",
+      "minecraft:crimson_forest",
+      "minecraft:warped_forest",
+      "minecraft:basalt_deltas"
+    ],
+    "minecraft:is_ocean": [
+      "#minecraft:is_deep_ocean",
+      "minecraft:frozen_ocean",
+      "minecraft:ocean",
+      "minecraft:cold_ocean",
+      "minecraft:lukewarm_ocean",
+      "minecraft:warm_ocean"
+    ],
+    "minecraft:is_overworld": [
+      "minecraft:mushroom_fields",
+      "minecraft:deep_frozen_ocean",
+      "minecraft:frozen_ocean",
+      "minecraft:deep_cold_ocean",
+      "minecraft:cold_ocean",
+      "minecraft:deep_ocean",
+      "minecraft:ocean",
+      "minecraft:deep_lukewarm_ocean",
+      "minecraft:lukewarm_ocean",
+      "minecraft:warm_ocean",
+      "minecraft:stony_shore",
+      "minecraft:swamp",
+      "minecraft:mangrove_swamp",
+      "minecraft:snowy_slopes",
+      "minecraft:snowy_plains",
+      "minecraft:snowy_beach",
+      "minecraft:windswept_gravelly_hills",
+      "minecraft:grove",
+      "minecraft:windswept_hills",
+      "minecraft:snowy_taiga",
+      "minecraft:windswept_forest",
+      "minecraft:taiga",
+      "minecraft:plains",
+      "minecraft:meadow",
+      "minecraft:beach",
+      "minecraft:forest",
+      "minecraft:old_growth_spruce_taiga",
+      "minecraft:flower_forest",
+      "minecraft:birch_forest",
+      "minecraft:dark_forest",
+      "minecraft:pale_garden",
+      "minecraft:savanna_plateau",
+      "minecraft:savanna",
+      "minecraft:jungle",
+      "minecraft:badlands",
+      "minecraft:desert",
+      "minecraft:wooded_badlands",
+      "minecraft:jagged_peaks",
+      "minecraft:stony_peaks",
+      "minecraft:frozen_river",
+      "minecraft:river",
+      "minecraft:ice_spikes",
+      "minecraft:old_growth_pine_taiga",
+      "minecraft:sunflower_plains",
+      "minecraft:old_growth_birch_forest",
+      "minecraft:sparse_jungle",
+      "minecraft:bamboo_jungle",
+      "minecraft:eroded_badlands",
+      "minecraft:windswept_savanna",
+      "minecraft:cherry_grove",
+      "minecraft:frozen_peaks",
+      "minecraft:dripstone_caves",
+      "minecraft:lush_caves",
+      "minecraft:sulfur_caves",
+      "minecraft:deep_dark"
+    ],
+    "minecraft:is_river": [
+      "minecraft:river",
+      "minecraft:frozen_river"
+    ],
+    "minecraft:is_savanna": [
+      "minecraft:savanna",
+      "minecraft:savanna_plateau",
+      "minecraft:windswept_savanna"
+    ],
+    "minecraft:is_taiga": [
+      "minecraft:taiga",
+      "minecraft:snowy_taiga",
+      "minecraft:old_growth_pine_taiga",
+      "minecraft:old_growth_spruce_taiga"
+    ],
+    "minecraft:mineshaft_blocking": [
+      "minecraft:deep_dark"
+    ],
+    "minecraft:more_frequent_drowned_spawns": [
+      "#minecraft:is_river"
+    ],
+    "minecraft:polar_bears_spawn_on_alternate_blocks": [
+      "minecraft:frozen_ocean",
+      "minecraft:deep_frozen_ocean"
+    ],
+    "minecraft:produces_corals_from_bonemeal": [
+      "minecraft:warm_ocean"
+    ],
+    "minecraft:reduce_water_ambient_spawns": [
+      "#minecraft:is_river"
+    ],
+    "minecraft:required_ocean_monument_surrounding": [
+      "#minecraft:is_ocean",
+      "#minecraft:is_river"
+    ],
+    "minecraft:spawns_cold_variant_farm_animals": [
+      "minecraft:snowy_plains",
+      "minecraft:ice_spikes",
+      "minecraft:frozen_peaks",
+      "minecraft:jagged_peaks",
+      "minecraft:snowy_slopes",
+      "minecraft:frozen_ocean",
+      "minecraft:deep_frozen_ocean",
+      "minecraft:grove",
+      "minecraft:deep_dark",
+      "minecraft:frozen_river",
+      "minecraft:snowy_taiga",
+      "minecraft:snowy_beach",
+      "#minecraft:is_end",
+      "minecraft:cold_ocean",
+      "minecraft:deep_cold_ocean",
+      "minecraft:old_growth_pine_taiga",
+      "minecraft:old_growth_spruce_taiga",
+      "minecraft:taiga",
+      "minecraft:windswept_forest",
+      "minecraft:windswept_gravelly_hills",
+      "minecraft:windswept_hills",
+      "minecraft:stony_peaks"
+    ],
+    "minecraft:spawns_cold_variant_frogs": [
+      "minecraft:snowy_plains",
+      "minecraft:ice_spikes",
+      "minecraft:frozen_peaks",
+      "minecraft:jagged_peaks",
+      "minecraft:snowy_slopes",
+      "minecraft:frozen_ocean",
+      "minecraft:deep_frozen_ocean",
+      "minecraft:grove",
+      "minecraft:deep_dark",
+      "minecraft:frozen_river",
+      "minecraft:snowy_taiga",
+      "minecraft:snowy_beach",
+      "#minecraft:is_end"
+    ],
+    "minecraft:spawns_coral_variant_zombie_nautilus": [
+      "minecraft:warm_ocean"
+    ],
+    "minecraft:spawns_gold_rabbits": [
+      "minecraft:desert"
+    ],
+    "minecraft:spawns_snow_foxes": [
+      "minecraft:snowy_plains",
+      "minecraft:ice_spikes",
+      "minecraft:frozen_ocean",
+      "minecraft:snowy_taiga",
+      "minecraft:frozen_river",
+      "minecraft:snowy_beach",
+      "minecraft:frozen_peaks",
+      "minecraft:jagged_peaks",
+      "minecraft:snowy_slopes",
+      "minecraft:grove"
+    ],
+    "minecraft:spawns_warm_variant_farm_animals": [
+      "minecraft:desert",
+      "minecraft:warm_ocean",
+      "#minecraft:is_jungle",
+      "#minecraft:is_savanna",
+      "#minecraft:is_nether",
+      "#minecraft:is_badlands",
+      "minecraft:mangrove_swamp",
+      "minecraft:deep_lukewarm_ocean",
+      "minecraft:lukewarm_ocean"
+    ],
+    "minecraft:spawns_warm_variant_frogs": [
+      "minecraft:desert",
+      "minecraft:warm_ocean",
+      "#minecraft:is_jungle",
+      "#minecraft:is_savanna",
+      "#minecraft:is_nether",
+      "#minecraft:is_badlands",
+      "minecraft:mangrove_swamp"
+    ],
+    "minecraft:spawns_white_rabbits": [
+      "minecraft:snowy_plains",
+      "minecraft:ice_spikes",
+      "minecraft:frozen_ocean",
+      "minecraft:snowy_taiga",
+      "minecraft:frozen_river",
+      "minecraft:snowy_beach",
+      "minecraft:frozen_peaks",
+      "minecraft:jagged_peaks",
+      "minecraft:snowy_slopes",
+      "minecraft:grove"
+    ],
+    "minecraft:stronghold_biased_to": [
+      "minecraft:plains",
+      "minecraft:sunflower_plains",
+      "minecraft:snowy_plains",
+      "minecraft:ice_spikes",
+      "minecraft:desert",
+      "minecraft:forest",
+      "minecraft:flower_forest",
+      "minecraft:birch_forest",
+      "minecraft:dark_forest",
+      "minecraft:pale_garden",
+      "minecraft:old_growth_birch_forest",
+      "minecraft:old_growth_pine_taiga",
+      "minecraft:old_growth_spruce_taiga",
+      "minecraft:taiga",
+      "minecraft:snowy_taiga",
+      "minecraft:savanna",
+      "minecraft:savanna_plateau",
+      "minecraft:windswept_hills",
+      "minecraft:windswept_gravelly_hills",
+      "minecraft:windswept_forest",
+      "minecraft:windswept_savanna",
+      "minecraft:jungle",
+      "minecraft:sparse_jungle",
+      "minecraft:bamboo_jungle",
+      "minecraft:badlands",
+      "minecraft:eroded_badlands",
+      "minecraft:wooded_badlands",
+      "minecraft:meadow",
+      "minecraft:cherry_grove",
+      "minecraft:grove",
+      "minecraft:snowy_slopes",
+      "minecraft:frozen_peaks",
+      "minecraft:jagged_peaks",
+      "minecraft:stony_peaks",
+      "minecraft:mushroom_fields",
+      "minecraft:dripstone_caves",
+      "minecraft:lush_caves",
+      "minecraft:sulfur_caves"
+    ],
+    "minecraft:water_on_map_outlines": [
+      "#minecraft:is_ocean",
+      "#minecraft:is_river",
+      "minecraft:swamp",
+      "minecraft:mangrove_swamp"
+    ],
+    "minecraft:without_wandering_trader_spawns": [
+      "minecraft:the_void"
+    ],
+    "minecraft:without_zombie_sieges": [
+      "minecraft:mushroom_fields"
+    ]
+  },
+  "structure": {
+    "minecraft:cats_spawn_as_black": [
+      "minecraft:swamp_hut"
+    ],
+    "minecraft:cats_spawn_in": [
+      "minecraft:swamp_hut"
+    ],
+    "minecraft:dolphin_located": [
+      "#minecraft:ocean_ruin",
+      "#minecraft:shipwreck"
+    ],
+    "minecraft:eye_of_ender_located": [
+      "minecraft:stronghold"
+    ],
+    "minecraft:mineshaft": [
+      "minecraft:mineshaft",
+      "minecraft:mineshaft_mesa"
+    ],
+    "minecraft:ocean_ruin": [
+      "minecraft:ocean_ruin_cold",
+      "minecraft:ocean_ruin_warm"
+    ],
+    "minecraft:on_desert_village_maps": [
+      "minecraft:village_desert"
+    ],
+    "minecraft:on_jungle_explorer_maps": [
+      "minecraft:jungle_pyramid"
+    ],
+    "minecraft:on_ocean_explorer_maps": [
+      "minecraft:monument"
+    ],
+    "minecraft:on_plains_village_maps": [
+      "minecraft:village_plains"
+    ],
+    "minecraft:on_savanna_village_maps": [
+      "minecraft:village_savanna"
+    ],
+    "minecraft:on_snowy_village_maps": [
+      "minecraft:village_snowy"
+    ],
+    "minecraft:on_swamp_explorer_maps": [
+      "minecraft:swamp_hut"
+    ],
+    "minecraft:on_taiga_village_maps": [
+      "minecraft:village_taiga"
+    ],
+    "minecraft:on_treasure_maps": [
+      "minecraft:buried_treasure"
+    ],
+    "minecraft:on_trial_chambers_maps": [
+      "minecraft:trial_chambers"
+    ],
+    "minecraft:on_woodland_explorer_maps": [
+      "minecraft:mansion"
+    ],
+    "minecraft:ruined_portal": [
+      "minecraft:ruined_portal_desert",
+      "minecraft:ruined_portal_jungle",
+      "minecraft:ruined_portal_mountain",
+      "minecraft:ruined_portal_nether",
+      "minecraft:ruined_portal_ocean",
+      "minecraft:ruined_portal",
+      "minecraft:ruined_portal_swamp"
+    ],
+    "minecraft:shipwreck": [
+      "minecraft:shipwreck",
+      "minecraft:shipwreck_beached"
+    ],
+    "minecraft:village": [
+      "minecraft:village_plains",
+      "minecraft:village_desert",
+      "minecraft:village_savanna",
+      "minecraft:village_snowy",
+      "minecraft:village_taiga"
+    ]
+  },
+  "enchantment": {
+    "minecraft:curse": [
+      "minecraft:binding_curse",
+      "minecraft:vanishing_curse"
+    ],
+    "minecraft:double_trade_price": [
+      "#minecraft:treasure"
+    ],
+    "minecraft:exclusive_set/armor": [
+      "minecraft:protection",
+      "minecraft:blast_protection",
+      "minecraft:fire_protection",
+      "minecraft:projectile_protection"
+    ],
+    "minecraft:exclusive_set/boots": [
+      "minecraft:frost_walker",
+      "minecraft:depth_strider"
+    ],
+    "minecraft:exclusive_set/bow": [
+      "minecraft:infinity",
+      "minecraft:mending"
+    ],
+    "minecraft:exclusive_set/crossbow": [
+      "minecraft:multishot",
+      "minecraft:piercing"
+    ],
+    "minecraft:exclusive_set/damage": [
+      "minecraft:sharpness",
+      "minecraft:smite",
+      "minecraft:bane_of_arthropods",
+      "minecraft:impaling",
+      "minecraft:density",
+      "minecraft:breach"
+    ],
+    "minecraft:exclusive_set/mining": [
+      "minecraft:fortune",
+      "minecraft:silk_touch"
+    ],
+    "minecraft:exclusive_set/riptide": [
+      "minecraft:loyalty",
+      "minecraft:channeling"
+    ],
+    "minecraft:in_enchanting_table": [
+      "#minecraft:non_treasure"
+    ],
+    "minecraft:non_treasure": [
+      "minecraft:protection",
+      "minecraft:fire_protection",
+      "minecraft:feather_falling",
+      "minecraft:blast_protection",
+      "minecraft:projectile_protection",
+      "minecraft:respiration",
+      "minecraft:aqua_affinity",
+      "minecraft:thorns",
+      "minecraft:depth_strider",
+      "minecraft:sharpness",
+      "minecraft:smite",
+      "minecraft:bane_of_arthropods",
+      "minecraft:knockback",
+      "minecraft:fire_aspect",
+      "minecraft:looting",
+      "minecraft:sweeping_edge",
+      "minecraft:efficiency",
+      "minecraft:silk_touch",
+      "minecraft:unbreaking",
+      "minecraft:fortune",
+      "minecraft:power",
+      "minecraft:punch",
+      "minecraft:flame",
+      "minecraft:infinity",
+      "minecraft:luck_of_the_sea",
+      "minecraft:lure",
+      "minecraft:loyalty",
+      "minecraft:impaling",
+      "minecraft:riptide",
+      "minecraft:channeling",
+      "minecraft:multishot",
+      "minecraft:quick_charge",
+      "minecraft:piercing",
+      "minecraft:density",
+      "minecraft:breach",
+      "minecraft:lunge"
+    ],
+    "minecraft:on_mob_spawn_equipment": [
+      "#minecraft:non_treasure"
+    ],
+    "minecraft:on_random_loot": [
+      "#minecraft:non_treasure",
+      "minecraft:binding_curse",
+      "minecraft:vanishing_curse",
+      "minecraft:frost_walker",
+      "minecraft:mending"
+    ],
+    "minecraft:on_traded_equipment": [
+      "#minecraft:non_treasure"
+    ],
+    "minecraft:prevents_bee_spawns_when_mining": [
+      "minecraft:silk_touch"
+    ],
+    "minecraft:prevents_decorated_pot_shattering": [
+      "minecraft:silk_touch"
+    ],
+    "minecraft:prevents_ice_melting": [
+      "minecraft:silk_touch"
+    ],
+    "minecraft:prevents_infested_spawns": [
+      "minecraft:silk_touch"
+    ],
+    "minecraft:smelts_loot": [
+      "minecraft:fire_aspect"
+    ],
+    "minecraft:tooltip_order": [
+      "minecraft:binding_curse",
+      "minecraft:vanishing_curse",
+      "minecraft:riptide",
+      "minecraft:channeling",
+      "minecraft:wind_burst",
+      "minecraft:frost_walker",
+      "minecraft:lunge",
+      "minecraft:sharpness",
+      "minecraft:smite",
+      "minecraft:bane_of_arthropods",
+      "minecraft:impaling",
+      "minecraft:power",
+      "minecraft:density",
+      "minecraft:breach",
+      "minecraft:piercing",
+      "minecraft:sweeping_edge",
+      "minecraft:multishot",
+      "minecraft:fire_aspect",
+      "minecraft:flame",
+      "minecraft:knockback",
+      "minecraft:punch",
+      "minecraft:protection",
+      "minecraft:blast_protection",
+      "minecraft:fire_protection",
+      "minecraft:projectile_protection",
+      "minecraft:feather_falling",
+      "minecraft:fortune",
+      "minecraft:looting",
+      "minecraft:silk_touch",
+      "minecraft:luck_of_the_sea",
+      "minecraft:efficiency",
+      "minecraft:quick_charge",
+      "minecraft:lure",
+      "minecraft:respiration",
+      "minecraft:aqua_affinity",
+      "minecraft:soul_speed",
+      "minecraft:swift_sneak",
+      "minecraft:depth_strider",
+      "minecraft:thorns",
+      "minecraft:loyalty",
+      "minecraft:unbreaking",
+      "minecraft:infinity",
+      "minecraft:mending"
+    ],
+    "minecraft:tradeable": [
+      "#minecraft:non_treasure",
+      "minecraft:binding_curse",
+      "minecraft:vanishing_curse",
+      "minecraft:frost_walker",
+      "minecraft:mending"
+    ],
+    "minecraft:treasure": [
+      "minecraft:binding_curse",
+      "minecraft:vanishing_curse",
+      "minecraft:swift_sneak",
+      "minecraft:soul_speed",
+      "minecraft:frost_walker",
+      "minecraft:mending",
+      "minecraft:wind_burst"
+    ]
+  },
+  "damage_type": {
+    "minecraft:always_hurts_ender_dragons": [
+      "#minecraft:is_explosion"
+    ],
+    "minecraft:always_kills_armor_stands": [
+      "minecraft:arrow",
+      "minecraft:trident",
+      "minecraft:fireball",
+      "minecraft:wither_skull",
+      "minecraft:wind_charge"
+    ],
+    "minecraft:always_most_significant_fall": [
+      "minecraft:out_of_world"
+    ],
+    "minecraft:always_triggers_silverfish": [
+      "minecraft:magic"
+    ],
+    "minecraft:avoids_guardian_thorns": [
+      "minecraft:magic",
+      "minecraft:thorns",
+      "#minecraft:is_explosion"
+    ],
+    "minecraft:burn_from_stepping": [
+      "minecraft:campfire",
+      "minecraft:hot_floor",
+      "minecraft:sulfur_cube_hot"
+    ],
+    "minecraft:burns_armor_stands": [
+      "minecraft:on_fire"
+    ],
+    "minecraft:bypasses_armor": [
+      "minecraft:on_fire",
+      "minecraft:in_wall",
+      "minecraft:cramming",
+      "minecraft:drown",
+      "minecraft:fly_into_wall",
+      "minecraft:generic",
+      "minecraft:wither",
+      "minecraft:dragon_breath",
+      "minecraft:starve",
+      "minecraft:fall",
+      "minecraft:ender_pearl",
+      "minecraft:freeze",
+      "minecraft:stalagmite",
+      "minecraft:magic",
+      "minecraft:indirect_magic",
+      "minecraft:out_of_world",
+      "minecraft:generic_kill",
+      "minecraft:sonic_boom",
+      "minecraft:outside_border"
+    ],
+    "minecraft:bypasses_effects": [
+      "minecraft:starve"
+    ],
+    "minecraft:bypasses_enchantments": [
+      "minecraft:sonic_boom"
+    ],
+    "minecraft:bypasses_invulnerability": [
+      "minecraft:out_of_world",
+      "minecraft:generic_kill"
+    ],
+    "minecraft:bypasses_resistance": [
+      "minecraft:out_of_world",
+      "minecraft:generic_kill"
+    ],
+    "minecraft:bypasses_shield": [
+      "#minecraft:bypasses_armor",
+      "minecraft:cactus",
+      "minecraft:campfire",
+      "minecraft:dry_out",
+      "minecraft:falling_anvil",
+      "minecraft:falling_stalactite",
+      "minecraft:hot_floor",
+      "minecraft:sulfur_cube_hot",
+      "minecraft:in_fire",
+      "minecraft:lava",
+      "minecraft:lightning_bolt",
+      "minecraft:sweet_berry_bush"
+    ],
+    "minecraft:bypasses_wolf_armor": [
+      "#minecraft:bypasses_invulnerability",
+      "minecraft:cramming",
+      "minecraft:drown",
+      "minecraft:dry_out",
+      "minecraft:freeze",
+      "minecraft:in_wall",
+      "minecraft:indirect_magic",
+      "minecraft:magic",
+      "minecraft:outside_border",
+      "minecraft:starve",
+      "minecraft:thorns",
+      "minecraft:wither"
+    ],
+    "minecraft:can_break_armor_stand": [
+      "minecraft:player_explosion",
+      "#minecraft:is_player_attack"
+    ],
+    "minecraft:damages_helmet": [
+      "minecraft:falling_anvil",
+      "minecraft:falling_block",
+      "minecraft:falling_stalactite"
+    ],
+    "minecraft:ignites_armor_stands": [
+      "minecraft:in_fire",
+      "minecraft:campfire"
+    ],
+    "minecraft:is_drowning": [
+      "minecraft:drown"
+    ],
+    "minecraft:is_explosion": [
+      "minecraft:fireworks",
+      "minecraft:explosion",
+      "minecraft:player_explosion",
+      "minecraft:bad_respawn_point"
+    ],
+    "minecraft:is_fall": [
+      "minecraft:fall",
+      "minecraft:ender_pearl",
+      "minecraft:stalagmite"
+    ],
+    "minecraft:is_fire": [
+      "minecraft:in_fire",
+      "minecraft:campfire",
+      "minecraft:on_fire",
+      "minecraft:lava",
+      "minecraft:hot_floor",
+      "minecraft:sulfur_cube_hot",
+      "minecraft:unattributed_fireball",
+      "minecraft:fireball"
+    ],
+    "minecraft:is_freezing": [
+      "minecraft:freeze"
+    ],
+    "minecraft:is_lightning": [
+      "minecraft:lightning_bolt"
+    ],
+    "minecraft:is_player_attack": [
+      "minecraft:player_attack",
+      "minecraft:spear",
+      "minecraft:mace_smash"
+    ],
+    "minecraft:is_projectile": [
+      "minecraft:arrow",
+      "minecraft:trident",
+      "minecraft:mob_projectile",
+      "minecraft:unattributed_fireball",
+      "minecraft:fireball",
+      "minecraft:wither_skull",
+      "minecraft:thrown",
+      "minecraft:wind_charge"
+    ],
+    "minecraft:mace_smash": [
+      "minecraft:mace_smash"
+    ],
+    "minecraft:no_anger": [
+      "minecraft:mob_attack_no_aggro"
+    ],
+    "minecraft:no_impact": [
+      "minecraft:drown"
+    ],
+    "minecraft:no_knockback": [
+      "minecraft:explosion",
+      "minecraft:player_explosion",
+      "minecraft:bad_respawn_point",
+      "minecraft:in_fire",
+      "minecraft:lightning_bolt",
+      "minecraft:on_fire",
+      "minecraft:lava",
+      "minecraft:hot_floor",
+      "minecraft:sulfur_cube_hot",
+      "minecraft:in_wall",
+      "minecraft:cramming",
+      "minecraft:drown",
+      "minecraft:starve",
+      "minecraft:cactus",
+      "minecraft:fall",
+      "minecraft:ender_pearl",
+      "minecraft:fly_into_wall",
+      "minecraft:out_of_world",
+      "minecraft:generic",
+      "minecraft:magic",
+      "minecraft:wither",
+      "minecraft:dragon_breath",
+      "minecraft:dry_out",
+      "minecraft:sweet_berry_bush",
+      "minecraft:freeze",
+      "minecraft:stalagmite",
+      "minecraft:outside_border",
+      "minecraft:generic_kill",
+      "minecraft:campfire",
+      "minecraft:spear"
+    ],
+    "minecraft:panic_causes": [
+      "#minecraft:panic_environmental_causes",
+      "minecraft:arrow",
+      "minecraft:dragon_breath",
+      "minecraft:explosion",
+      "minecraft:fireball",
+      "minecraft:fireworks",
+      "minecraft:indirect_magic",
+      "minecraft:magic",
+      "minecraft:mob_attack",
+      "minecraft:mob_projectile",
+      "minecraft:player_explosion",
+      "minecraft:sonic_boom",
+      "minecraft:sting",
+      "minecraft:thrown",
+      "minecraft:trident",
+      "minecraft:unattributed_fireball",
+      "minecraft:wind_charge",
+      "minecraft:wither",
+      "minecraft:wither_skull",
+      "#minecraft:is_player_attack"
+    ],
+    "minecraft:panic_environmental_causes": [
+      "minecraft:cactus",
+      "minecraft:freeze",
+      "minecraft:hot_floor",
+      "minecraft:sulfur_cube_hot",
+      "minecraft:in_fire",
+      "minecraft:lava",
+      "minecraft:lightning_bolt",
+      "minecraft:on_fire"
+    ],
+    "minecraft:sulfur_cube_with_block_immune_to": [
+      "minecraft:arrow",
+      "minecraft:cactus",
+      "minecraft:dry_out",
+      "minecraft:fall",
+      "minecraft:falling_anvil",
+      "minecraft:falling_block",
+      "minecraft:falling_stalactite",
+      "minecraft:freeze",
+      "minecraft:mace_smash",
+      "minecraft:hot_floor",
+      "minecraft:mob_attack",
+      "minecraft:mob_attack_no_aggro",
+      "minecraft:mob_projectile",
+      "minecraft:player_attack",
+      "minecraft:spear",
+      "minecraft:spit",
+      "minecraft:stalagmite",
+      "minecraft:sting",
+      "minecraft:sulfur_cube_hot",
+      "minecraft:sweet_berry_bush",
+      "minecraft:thrown",
+      "minecraft:trident",
+      "minecraft:wind_charge",
+      "#minecraft:is_explosion"
+    ],
+    "minecraft:witch_resistant_to": [
+      "minecraft:magic",
+      "minecraft:indirect_magic",
+      "minecraft:sonic_boom",
+      "minecraft:thorns"
+    ],
+    "minecraft:wither_immune_to": [
+      "minecraft:drown"
+    ]
+  }
+}

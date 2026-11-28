@@ -1,4 +1,5 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import net.minecraft.client.renderer.texture.NativeImage;
 import fr.zazac1.customloottables.WorldLootTableAssignments;
@@ -77,7 +78,6 @@ final class LootTargetBadge {
     }
 
     @com.github.bsideup.jabel.Desugar
-
     private record WorldIcon(ResourceLocation id, int width, int height) {}
     private LootTargetBadge() {}
 }

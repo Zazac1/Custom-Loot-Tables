@@ -1,0 +1,67 @@
+{
+  "status": "PASS",
+  "generated_at": "2026-11-28T18:04:54.981347+00:00",
+  "minecraft": "1.16.5",
+  "forge": "36.2.42",
+  "mod_version": "1.2.6+1.16.5",
+  "game_java": "Temurin 1.8.0_482",
+  "junit": {
+    "tests": 153,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "workspace_checks": {
+    "variants": 17,
+    "passed": 280,
+    "failed": 0
+  },
+  "configured_tables": 13,
+  "client_screen_variants": 34,
+  "gui_sizes": [
+    [
+      320,
+      240
+    ],
+    [
+      640,
+      360
+    ]
+  ],
+  "server_markers": {
+    "CLT_RUNTIME_VALIDATION_PASS:": true,
+    "CLT_PORTABLE_PREDICATES_PASS:": true,
+    "CLT_MAP_AND_PROVIDER_PASS:": true,
+    "CLT_MULTIBLOCK_PASS:": true
+  },
+  "client_marker": true,
+  "native_scenarios": [
+    "Vanilla and user-datapack append, replace, empty and disabled modes",
+    "Range counts, disabled/empty entries, preserved pool functions and conditions",
+    "Weighted enchantments and original/custom stack NBT",
+    "Nested loot references and restoration after resource reload",
+    "Modern item/enchantment predicates, attacker equipment and enchanted chance",
+    "Custom damage/enchantment tags and AND/OR/NOT groups",
+    "Biome selector lists/tags, structure area and tag destinations",
+    "Real exploration map, decoration, zoom and constant number providers",
+    "Door, bed and tall plant: one custom drop across both halves",
+    "34 client screens/presets at two GUI sizes, bulk undo, compatibility, live pre-world index and unobstructed weight fields"
+  ],
+  "artifact": {
+    "file": "customloottables-1.2.6+1.16.5.jar",
+    "sha256": "9be00ef4aad860bf820e3df2becf4bbb33dbeb5ecbef81bfc2f9322b576b2a7f",
+    "classes": 178,
+    "class_version": 52,
+    "refmap_entries": 6,
+    "validation_classes_packaged": false
+  },
+  "logs": {
+    "server": "build/reports/runtime-validation-server.log",
+    "client": "build/reports/runtime-validation-both.log",
+    "unit": "build/reports/tests/test/index.html"
+  },
+  "limits": [
+    "Native file chooser focus/cancellation, operator/non-operator network interactions and arbitrary external mod combinations are not exhaustively simulated.",
+    "Native 1.16 game content is used; later Minecraft items and structures are not added."
+  ]
+}

@@ -1,8 +1,8 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import fr.zazac1.customloottables.LootEntryDefinition;
 import fr.zazac1.customloottables.LootTableDefinition;
-import fr.zazac1.customloottables.CustomRecipeItemBridge;
 import fr.zazac1.customloottables.LootTablePreview;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -12,7 +12,9 @@ import fr.zazac1.customloottables.client.compat.GuiGraphics;
 import fr.zazac1.customloottables.client.compat.Button;
 import fr.zazac1.customloottables.client.compat.Tooltip;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.util.registry.Registry;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.item.ItemStack;
 
 /** Visual drop preview; chest tables can be rolled repeatedly into a 27-slot chest. */
@@ -21,21 +23,33 @@ final class LootPreviewScreen extends StyledScreen {
     private final LootTableDefinition table;
     private final LootTablePreview originalPreview;
     private final LootTablePreview originalSimulation;
-    private final PreviewPlan plan;
     private final Random random = new Random();
     private final List<ItemStack> rolled = new ArrayList<>();
 
     LootPreviewScreen(Screen parent, LootTableDefinition table) {
         super(new net.minecraft.util.text.TranslationTextComponent("customloottables.preview.screen_title"));
         this.parent = parent;
-        this.table = table.copy();
+        // Preview the exact unsaved editor state. The deep copy keeps entries and their
+        // stack/custom-recipe metadata independent from any later editor/config mutation.
+        this.table = previewSnapshot(table);
         this.originalPreview = ClientLootTablePreviewLoader.load(this.table.id);
         this.originalSimulation = ClientLootTablePreviewLoader.loadForSimulation(this.table.id);
-        boolean originalAvailable = (originalPreview != null && originalPreview.available())
-                || (originalSimulation != null && originalSimulation.available());
-        this.plan = PreviewPlan.from(this.table, originalAvailable);
         rollChest();
     }
+
+    static LootTableDefinition previewSnapshot(LootTableDefinition draft) {
+        return draft.copy();
+    }
+
+    static PreviewSources previewSources(LootTableDefinition draft, boolean originalAvailable) {
+        boolean includeOriginal = originalAvailable && (!draft.enabled || "append".equals(draft.mode));
+        boolean includeDraft = draft.enabled && !"empty".equals(draft.mode);
+        return new PreviewSources(includeOriginal, includeDraft);
+    }
+
+    @com.github.bsideup.jabel.Desugar
+
+    record PreviewSources(boolean original, boolean draft) { }
 
     @Override
     protected void init() {
@@ -60,31 +74,45 @@ final class LootPreviewScreen extends StyledScreen {
         if (!"chest".equals(table.type)) return;
 
         List<ItemStack> generated = new ArrayList<>();
-        if (plan.includeOriginal()) rollOriginal(generated);
-        if (!plan.customEntries().isEmpty()) rollCustom(generated);
+        PreviewSources sources = previewSources(table,
+                originalSimulation != null && originalSimulation.available());
+        if (sources.original()) rollOriginal(generated);
+        if (sources.draft()) rollCustom(generated);
         distributeLikeChest(generated);
     }
 
     private void rollCustom(List<ItemStack> generated) {
-        if (plan.customEntries().isEmpty()) return;
-        int totalWeight = plan.customEntries().stream().mapToInt(entry -> Math.max(1, entry.weight)).sum();
-        int rolls = Math.min(64, Math.max(1, table.rolls));
-        for (int roll = 0; roll < rolls; roll++) {
-            int value = random.nextInt(Math.max(1, totalWeight));
-            LootEntryDefinition chosen = plan.customEntries().get(0);
-            for (LootEntryDefinition entry : plan.customEntries()) {
-                value -= Math.max(1, entry.weight);
-                if (value < 0) { chosen = entry; break; }
-            }
-            ItemStack stack = stack(chosen);
-            if (!stack.isEmpty()) {
-                int count = chosen.min_count + random.nextInt(Math.max(1, chosen.max_count - chosen.min_count + 1));
-                addGeneratedStack(generated, stack, count);
+        for (var pool : table.effectivePools()) {
+            List<LootEntryDefinition> entries = pool.entries.stream()
+                    .filter(entry -> entry.enabled
+                            && ("item".equals(entry.entry_type) || "empty".equals(entry.entry_type)))
+                    .collect(java.util.stream.Collectors.toList());
+            if (entries.isEmpty()) continue;
+            int totalWeight = entries.stream().mapToInt(entry -> Math.max(1, entry.weight)).sum();
+            String rollsJson = pool.rolls_provider_modified
+                    ? pool.rolls_json
+                    : pool.rolls_modified ? Integer.toString(pool.rolls) : pool.rolls_json;
+            int rolls = LootNumberProviderEditor.sampleRolls(rollsJson, pool.rolls, random);
+            for (int roll = 0; roll < rolls; roll++) {
+                int value = random.nextInt(Math.max(1, totalWeight));
+                LootEntryDefinition chosen = entries.get(0);
+                for (LootEntryDefinition entry : entries) {
+                    value -= Math.max(1, entry.weight);
+                    if (value < 0) { chosen = entry; break; }
+                }
+                if ("empty".equals(chosen.entry_type)) continue;
+                ItemStack stack = stack(chosen);
+                if (!stack.isEmpty()) {
+                    int count = chosen.min_count + random.nextInt(
+                            Math.max(1, chosen.max_count - chosen.min_count + 1));
+                    addGeneratedStack(generated, stack, count);
+                }
             }
         }
     }
 
     private void rollOriginal(List<ItemStack> generated) {
+        // The catalogue merges duplicate items; sampling must retain every weighted alternative.
         if (originalSimulation == null || !originalSimulation.available() || originalSimulation.entries().isEmpty()) return;
         int poolCount = originalSimulation.poolRolls().size();
         for (LootTablePreview.Entry entry : originalSimulation.entries()) poolCount = Math.max(poolCount, entry.pool() + 1);
@@ -157,7 +185,7 @@ final class LootPreviewScreen extends StyledScreen {
     }
 
     private ItemStack stack(LootEntryDefinition entry) {
-        return CustomRecipeItemBridge.stackFor(entry);
+        return ClientLootStacks.fromEntry(entry);
     }
 
     private ItemStack stack(LootTablePreview.Entry entry) {
@@ -166,7 +194,7 @@ final class LootPreviewScreen extends StyledScreen {
         definition.stack_data = entry.stackData();
         definition.custom_item_name = entry.customItemName();
         definition.source_reference = entry.sourceReference();
-        return CustomRecipeItemBridge.stackFor(definition);
+        return ClientLootStacks.fromEntry(definition);
     }
 
     @Override
@@ -216,14 +244,15 @@ final class LootPreviewScreen extends StyledScreen {
 
     private List<ItemStack> possibleDrops() {
         List<ItemStack> result = new ArrayList<>();
-        if (plan.includeOriginal() && originalPreview != null && originalPreview.available()) {
+        PreviewSources sources = previewSources(table, originalPreview != null && originalPreview.available());
+        if (sources.original()) {
             for (LootTablePreview.Entry entry : originalPreview.entries()) {
                 ItemStack stack = stack(entry);
                 if (!stack.isEmpty()) result.add(stack);
             }
         }
-        if (!plan.customEntries().isEmpty()) {
-            for (LootEntryDefinition entry : plan.customEntries()) {
+        if (sources.draft()) {
+            for (LootEntryDefinition entry : table.allEntries()) {
                 ItemStack stack = stack(entry);
                 if (!stack.isEmpty()) result.add(stack);
             }
@@ -248,19 +277,22 @@ final class LootPreviewScreen extends StyledScreen {
                 : font.plainSubstrByWidth(value, maxWidth - font.width("…")) + "…";
     }
 
-    @Override public void onClose() { minecraft.setScreen(parent); }
-
-    /** Immutable execution snapshot used by both the chest roll and possible-drop list. */
+    /** Immutable legacy execution snapshot retained for 1.20.1 integrations. */
     @com.github.bsideup.jabel.Desugar
     record PreviewPlan(boolean includeOriginal, List<LootEntryDefinition> customEntries) {
+        static PreviewPlan from(LootTableDefinition table) {
+            return from(table, true);
+        }
+
         static PreviewPlan from(LootTableDefinition table, boolean originalAvailable) {
-            boolean includeOriginal = originalAvailable
-                    && (!table.enabled || "append".equals(table.mode));
+            boolean includeOriginal = originalAvailable && table.enabled && "append".equals(table.mode);
             List<LootEntryDefinition> entries = new ArrayList<>();
             if (table.enabled && !"empty".equals(table.mode)) {
-                for (LootEntryDefinition entry : table.entries) entries.add(entry.copy());
+                for (LootEntryDefinition entry : table.allEntries()) entries.add(entry.copy());
             }
             return new PreviewPlan(includeOriginal, Collections.unmodifiableList(entries));
         }
     }
+
+    @Override public void onClose() { minecraft.setScreen(parent); }
 }

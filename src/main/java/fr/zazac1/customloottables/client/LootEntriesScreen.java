@@ -1,8 +1,8 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import fr.zazac1.customloottables.LootEntryDefinition;
 import fr.zazac1.customloottables.LootTableDefinition;
-import fr.zazac1.customloottables.CustomRecipeItemBridge;
 import fr.zazac1.customloottables.client.compat.GuiGraphics;
 import fr.zazac1.customloottables.client.compat.Button;
 import net.minecraft.client.gui.screen.Screen;
@@ -45,9 +45,11 @@ final class LootEntriesScreen extends StyledScreen {
             LootEntryDefinition entry = table.entries.get(scroll + row);
             int y = 38 + row * ROW_HEIGHT;
             ScreenStyle.panel(context, left, y, right, y + 24);
-            ItemStack stack = CustomRecipeItemBridge.stackFor(entry);
-            if (!stack.isEmpty()) context.renderItem(stack, left + 4, y + 4);
-            context.drawString(font, entry.custom_item_name.isEmpty() ? entry.item_id : entry.custom_item_name, left + 25, y + 4, ScreenStyle.TEXT);
+            ResourceLocation id = ResourceLocation.tryParse(entry.item_id);
+            if (id != null && Registry.ITEM.keySet().contains(id)) {
+                context.renderItem(new ItemStack(Registry.ITEM.get(id)), left + 4, y + 4);
+            }
+            context.drawString(font, entry.item_id, left + 25, y + 4, ScreenStyle.TEXT);
             context.drawString(font,
                     new net.minecraft.util.text.TranslationTextComponent("customloottables.entries.summary", entry.weight, entry.min_count, entry.max_count),
                     left + 25, y + 14, ScreenStyle.MUTED);

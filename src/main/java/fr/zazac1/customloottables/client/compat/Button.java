@@ -6,11 +6,27 @@ import net.minecraft.util.text.ITextComponent;
 /** Builder and tooltip adapter for the older vanilla button. */
 public final class Button extends net.minecraft.client.gui.widget.button.Button {
     private Tooltip tooltip;
+    private ITextComponent fullLabel;
+    private boolean clippedLabel;
     private Button(int x, int y, int w, int h, ITextComponent text, IPressable press) {
         super(x, y, w, h, text, press, (button, pose, mx, my) -> {
-            Tooltip tip = ((Button) button).tooltip;
-            if (tip != null && Minecraft.getInstance().screen != null) Minecraft.getInstance().screen.renderTooltip(pose, tip.text(), mx, my);
+            Button adapter = (Button)button;
+            java.util.List<ITextComponent> lines = new java.util.ArrayList<>();
+            if (adapter.clippedLabel) lines.add(adapter.fullLabel == null ? adapter.getMessage() : adapter.fullLabel);
+            if (adapter.tooltip != null) lines.add(adapter.tooltip.text());
+            if (!lines.isEmpty() && Minecraft.getInstance().screen != null)
+                Minecraft.getInstance().screen.renderComponentTooltip(pose, lines, mx, my);
         });
+    }
+    @Override public void renderButton(com.mojang.blaze3d.matrix.MatrixStack pose, int mouseX, int mouseY, float delta) {
+        net.minecraft.client.gui.FontRenderer font = Minecraft.getInstance().font;
+        fullLabel = getMessage();
+        int available = Math.max(1, width - (width > 40 ? 40 : 8));
+        clippedLabel = font.width(fullLabel) > available;
+        if (clippedLabel) setMessage(new net.minecraft.util.text.StringTextComponent(
+                font.plainSubstrByWidth(fullLabel.getString(), Math.max(0, available - font.width("..."))) + "..."));
+        try { super.renderButton(pose, mouseX, mouseY, delta); }
+        finally { setMessage(fullLabel); fullLabel = null; }
     }
     /** Stretch the face between the atlas borders without repeating its lower bevel. */
     @Override public void blit(com.mojang.blaze3d.matrix.MatrixStack pose, int x, int y,

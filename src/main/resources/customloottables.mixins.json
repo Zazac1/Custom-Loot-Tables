@@ -3,7 +3,17 @@
   "minVersion": "0.8.4",
   "package": "fr.zazac1.customloottables.mixin",
   "compatibilityLevel": "JAVA_8",
-  "mixins": ["LootTableObservationMixin"],
-  "client": ["client.GameMenuScreenMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "mixins": [
+    "LootTableObservationMixin",
+    "LootTableAccess",
+    "LootTableReloadMixin"
+  ],
+  "client": [
+    "client.GameMenuScreenMixin",
+    "client.ChatInputSuggestorAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "refmap": "customloottables.refmap.json"
 }

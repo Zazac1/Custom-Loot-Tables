@@ -1,28 +1,33 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import fr.zazac1.customloottables.LootEntryDefinition;
 import fr.zazac1.customloottables.MapGenerationDefinition;
-import fr.zazac1.customloottables.client.compat.Button;
-import fr.zazac1.customloottables.client.compat.EditBox;
 import fr.zazac1.customloottables.client.compat.GuiGraphics;
 import net.minecraft.client.gui.screen.Screen;
+import fr.zazac1.customloottables.client.compat.Tooltip;
+import fr.zazac1.customloottables.client.compat.Button;
+import fr.zazac1.customloottables.client.compat.EditBox;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.StringTextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
 
-/** Edits the vanilla exploration_map function while preserving unrelated functions. */
+/** Edits the vanilla exploration_map function without replacing unrelated loot functions. */
 final class MapGenerationEditorScreen extends StyledScreen {
+    private static final int PANEL_W = 520;
+    private static final int PANEL_H = 274;
     private final Screen parent;
     private final LootEntryDefinition target;
     private final MapGenerationDefinition working;
-    private EditBox destination;
-    private EditBox decoration;
-    private EditBox zoom;
-    private EditBox radius;
+    private EditBox destinationField;
+    private EditBox decorationField;
+    private EditBox zoomField;
+    private EditBox radiusField;
     private String error = "";
 
     MapGenerationEditorScreen(Screen parent, LootEntryDefinition target) {
-        super(new TranslationTextComponent("customloottables.maps.title"));
+        super(new net.minecraft.util.text.TranslationTextComponent("customloottables.maps.title"));
         this.parent = parent;
         this.target = target;
         this.working = target.map_generation == null
@@ -30,101 +35,138 @@ final class MapGenerationEditorScreen extends StyledScreen {
                 : target.map_generation.copy();
     }
 
+    private int panelX() { return Math.max(12, (width - PANEL_W) / 2); }
+    private int panelW() { return Math.min(PANEL_W, width - 24); }
+    private int panelY() { return Math.max(28, (height - PANEL_H) / 2); }
+    private int rowY(int row) { return panelY() + (height < 310 ? 54 + row * 24 : 80 + row * 30); }
+    private int fieldX() { return panelX() + 178; }
+    private int fieldW() { return panelW() - 190; }
+
     @Override
     protected void init() {
-        int left = Math.max(12, width / 2 - 250);
-        int panelWidth = Math.min(500, width - 24);
-        addRenderableWidget(Button.builder(new TranslationTextComponent(working.enabled
+        int x = panelX();
+        int y = panelY();
+        Button enabled = Button.builder(new net.minecraft.util.text.TranslationTextComponent(working.enabled
                         ? "customloottables.maps.enabled" : "customloottables.maps.disabled"), button -> {
-                    sync(false);
+                    syncFields(false);
                     working.enabled = !working.enabled;
+                    error = "";
                     rebuildWidgets();
-                }).bounds(left, 54, panelWidth, 20).build());
-        destination = field(left + 180, 86, panelWidth - 180, working.destination, 256);
-        decoration = field(left + 180, 116, panelWidth - 180, working.decoration, 128);
-        zoom = field(left + 180, 146, panelWidth - 180, Integer.toString(working.zoom), 1);
-        radius = field(left + 180, 176, panelWidth - 180, Integer.toString(working.search_radius), 3);
-        destination.setEditable(working.enabled);
-        decoration.setEditable(working.enabled);
-        zoom.setEditable(working.enabled);
-        radius.setEditable(working.enabled);
-        addRenderableWidget(Button.builder(new TranslationTextComponent(working.skip_existing_chunks
-                        ? "customloottables.maps.skip_existing_on" : "customloottables.maps.skip_existing_off"), button -> {
-                    sync(false);
+                }).tooltip(Tooltip.create(new net.minecraft.util.text.TranslationTextComponent("customloottables.maps.enabled_help")))
+                 .bounds(x + 12, y + (height < 310 ? 28 : 44), panelW() - 24, 20).build();
+        addRenderableWidget(enabled);
+
+        destinationField = textField(fieldX(), rowY(0), fieldW(), working.destination, 256);
+        destinationField .setHint(new net.minecraft.util.text.TranslationTextComponent("customloottables.maps.destination_placeholder"));
+        destinationField.setTooltip(Tooltip.create(new net.minecraft.util.text.TranslationTextComponent("customloottables.maps.destination_help")));
+        decorationField = textField(fieldX(), rowY(1), fieldW(), working.decoration, 128);
+        decorationField .setHint(new net.minecraft.util.text.StringTextComponent("minecraft:red_x"));
+        decorationField.setTooltip(Tooltip.create(new net.minecraft.util.text.TranslationTextComponent("customloottables.maps.decoration_help")));
+        zoomField = integerField(fieldX(), rowY(2), fieldW(), working.zoom, 1);
+        zoomField.setTooltip(Tooltip.create(new net.minecraft.util.text.TranslationTextComponent("customloottables.maps.zoom_help")));
+        radiusField = integerField(fieldX(), rowY(3), fieldW(), working.search_radius, 3);
+        radiusField.setTooltip(Tooltip.create(new net.minecraft.util.text.TranslationTextComponent("customloottables.maps.radius_help")));
+        destinationField.setEditable(working.enabled);
+        decorationField.setEditable(working.enabled);
+        zoomField.setEditable(working.enabled);
+        radiusField.setEditable(working.enabled);
+
+        addRenderableWidget(Button.builder(new net.minecraft.util.text.TranslationTextComponent(working.skip_existing_chunks
+                                ? "customloottables.maps.skip_existing_on"
+                                : "customloottables.maps.skip_existing_off"), button -> {
+                    syncFields(false);
                     working.skip_existing_chunks = !working.skip_existing_chunks;
                     rebuildWidgets();
-                }).bounds(left, 206, panelWidth, 20).build()).active = working.enabled;
-        addRenderableWidget(Button.builder(new TranslationTextComponent("customloottables.button.cancel"), button -> onClose())
-                .bounds(width / 2 - 104, height - 28, 100, 20).build());
-        addRenderableWidget(Button.builder(new TranslationTextComponent("customloottables.button.save"), button -> save())
-                .bounds(width / 2 + 4, height - 28, 100, 20).build());
+                }).tooltip(Tooltip.create(new net.minecraft.util.text.TranslationTextComponent("customloottables.maps.skip_existing_help")))
+                 .bounds(fieldX(), rowY(4), fieldW(), 20).build()).active = working.enabled;
+
+        addRenderableWidget(Button.builder(new net.minecraft.util.text.TranslationTextComponent("customloottables.button.cancel"),
+                        button -> onClose())
+                 .bounds(width / 2 - 102, height - 24, 98, 20).build());
+        addRenderableWidget(Button.builder(new net.minecraft.util.text.TranslationTextComponent("customloottables.button.save"),
+                        button -> save())
+                 .bounds(width / 2 + 4, height - 24, 98, 20).build());
     }
 
-    private EditBox field(int x, int y, int fieldWidth, String value, int maxLength) {
-        EditBox field = new EditBox(font, x, y, fieldWidth, 20, new StringTextComponent(""));
+    private EditBox textField(int x, int y, int width, String value, int maxLength) {
+        EditBox field = new EditBox(font, x, y, width, 20, new net.minecraft.util.text.StringTextComponent(""));
+        field .setValue(value == null ? "" : value);
         field.setMaxLength(maxLength);
-        field.setValue(value == null ? "" : value);
         addRenderableWidget(field);
         return field;
     }
 
-    private boolean sync(boolean validate) {
+    private EditBox integerField(int x, int y, int width, int value, int maxLength) {
+        EditBox field = new ValidatedEditBox(font, x, y, width, 20, new net.minecraft.util.text.StringTextComponent(""),
+                text -> text.isEmpty() || text.chars().allMatch(Character::isDigit));
+        field.setMaxLength(maxLength);
+        field.setValue(Integer.toString(value));
+        addRenderableWidget(field);
+        return field;
+    }
+
+    private boolean syncFields(boolean validate) {
         if (!working.enabled) return true;
-        String destinationId = trimTag(destination.getValue());
-        String decorationId = decoration.getValue().trim();
-        int zoomValue = number(zoom.getValue(), -1);
-        int radiusValue = number(radius.getValue(), -1);
-        if (validate && (!validId(destinationId) || !validId(decorationId)
-                || zoomValue < 0 || zoomValue > 4 || radiusValue < 1 || radiusValue > 256)) {
-            error = new TranslationTextComponent("customloottables.maps.invalid").getString();
+        String destination = destinationField.getValue().trim();
+        if (destination.startsWith("#")) destination = destination.substring(1);
+        String decoration = decorationField.getValue().trim();
+        int zoom = parse(zoomField.getValue(), -1);
+        int radius = parse(radiusField.getValue(), -1);
+        if (validate && (ResourceLocation.tryParse(destination) == null
+                || ResourceLocation.tryParse(decoration) == null || zoom < 0 || zoom > 4
+                || radius < 1 || radius > 256)) {
+            error = new net.minecraft.util.text.TranslationTextComponent("customloottables.maps.invalid").getString();
             return false;
         }
-        if (!destinationId.isEmpty()) working.destination = destinationId;
-        if (!decorationId.isEmpty()) working.decoration = decorationId;
-        if (zoomValue >= 0) working.zoom = zoomValue;
-        if (radiusValue >= 1) working.search_radius = radiusValue;
+        if (!destination.trim().isEmpty()) working.destination = destination;
+        if (!decoration.trim().isEmpty()) working.decoration = decoration;
+        if (zoom >= 0) working.zoom = zoom;
+        if (radius >= 1) working.search_radius = radius;
         return true;
     }
 
+    private static int parse(String value, int fallback) {
+        try { return Integer.parseInt(value); }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+
     private void save() {
-        if (!sync(true)) return;
+        if (!syncFields(true)) return;
         working.modified = true;
         target.map_generation = working.copy();
         minecraft.setScreen(parent);
     }
 
-    private static String trimTag(String value) {
-        String result = value == null ? "" : value.trim();
-        return result.startsWith("#") ? result.substring(1) : result;
-    }
-
-    private static boolean validId(String value) {
-        try { new ResourceLocation(value); return true; }
-        catch (RuntimeException ignored) { return false; }
-    }
-
-    private static int number(String value, int fallback) {
-        try { return Integer.parseInt(value); }
-        catch (RuntimeException ignored) { return fallback; }
+    @Override
+    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
+        super.renderBackground(context, mouseX, mouseY, delta);
+        ScreenStyle.panel(context, panelX(), panelY(), panelX() + panelW(), Math.min(height - 30, panelY() + PANEL_H - 34));
     }
 
     @Override
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        int left = Math.max(12, width / 2 - 250);
-        context.drawCenteredString(font, title, width / 2, 14, ScreenStyle.TEXT);
-        context.drawString(font, new TranslationTextComponent("customloottables.maps.editing_item",
-                ClientLootStacks.fromEntry(target).getHoverName()), left, 34, ScreenStyle.TEXT);
-        label(context, "customloottables.maps.destination", left, 92);
-        label(context, "customloottables.maps.decoration", left, 122);
-        label(context, "customloottables.maps.zoom", left, 152);
-        label(context, "customloottables.maps.radius", left, 182);
-        if (!error.isEmpty()) context.drawCenteredString(font, new StringTextComponent(error), width / 2, 236, 0xFFFF5555);
+        int x = panelX();
+        int y = panelY();
+        context .drawCenteredString(font, title, width / 2, 12, ScreenStyle.TEXT);
+        context.renderItem(ClientLootStacks.stack(Items.MAP), x + 14, y + 12);
+        context .drawString(font, new net.minecraft.util.text.TranslationTextComponent("customloottables.maps.editing_item",
+                ClientLootStacks.fromEntry(target).getHoverName()), x + 38, y + 12, ScreenStyle.TEXT);
+        context .drawString(font, new net.minecraft.util.text.StringTextComponent(target.item_id), x + 38, y + 24, ScreenStyle.MUTED);
+        drawLabel(context, "customloottables.maps.destination", rowY(0) + 6);
+        drawLabel(context, "customloottables.maps.decoration", rowY(1) + 6);
+        drawLabel(context, "customloottables.maps.zoom", rowY(2) + 6);
+        drawLabel(context, "customloottables.maps.radius", rowY(3) + 6);
+        if (!error.trim().isEmpty()) context .drawCenteredString(font, error,
+                width / 2, height - 36, 0xFFFF5555);
     }
 
-    private void label(GuiGraphics context, String key, int x, int y) {
-        context.drawString(font, new TranslationTextComponent(key), x, y, ScreenStyle.MUTED);
+    private void drawLabel(GuiGraphics context, String key, int y) {
+        context .drawString(font, new net.minecraft.util.text.TranslationTextComponent(key), panelX() + 14, y, ScreenStyle.MUTED);
     }
 
-    @Override public void onClose() { minecraft.setScreen(parent); }
+    @Override
+    public void onClose() {
+        minecraft.setScreen(parent);
+    }
 }

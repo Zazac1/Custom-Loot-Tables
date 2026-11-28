@@ -1,4 +1,5 @@
 package fr.zazac1.customloottables.client;
+import fr.zazac1.customloottables.Java8;
 
 import net.minecraft.client.renderer.texture.NativeImage;
 import fr.zazac1.customloottables.WorldLootTableAssignments;
@@ -9,6 +10,7 @@ import fr.zazac1.customloottables.client.compat.Tooltip;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.ResourceLocation;
@@ -246,10 +248,9 @@ final class LootTargetSelectScreen extends StyledScreen {
     }
 
     @Override public void onClose() { minecraft.setScreen(parent); }
-    public boolean isIngameMenuScreen() { return true; }
+    @Override public boolean isPauseScreen() { return true; }
 
     @com.github.bsideup.jabel.Desugar
-
     private record WorldIcon(ResourceLocation id, int width, int height) {}
     @com.github.bsideup.jabel.Desugar
     private record WorldDetails(String name, String lastPlayed, String description) {}
