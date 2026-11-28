@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8.4",
+  "package": "fr.zazac1.customloottables.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": ["LootTableObservationMixin"],
+  "client": ["client.GameMenuScreenMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

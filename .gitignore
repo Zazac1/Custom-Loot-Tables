@@ -1,0 +1,20 @@
+.gradle/
+.gradle-user/
+build/
+bin/
+out/
+run/
+run-client/
+run-server/
+logs/
+crash-reports/
+.idea/
+*.iml
+*.ipr
+*.iws
+remappedSrc/
+
+# Other local development runs and JVM diagnostics.
+run-*/
+hs_err_pid*.log
+replay_pid*.log
