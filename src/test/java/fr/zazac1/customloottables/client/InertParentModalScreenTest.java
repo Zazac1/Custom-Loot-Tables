@@ -1,0 +1,74 @@
+package fr.zazac1.customloottables.client;
+
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.junit.jupiter.api.Test;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+final class InertParentModalScreenTest {
+    @Test
+    void inertParentRenderingRestoresVisibilityAndFocusEvenAfterFailure() {
+        TestParent parent = new TestParent();
+        Button visible = parent.attach(true);
+        Button alreadyHidden = parent.attach(false);
+        parent.setFocused(visible);
+
+        assertThrows(IllegalStateException.class, () -> InertParentModalScreen.withInertParent(parent, () -> {
+            assertFalse(visible.visible);
+            assertFalse(alreadyHidden.visible);
+            assertNull(parent.getFocused());
+            throw new IllegalStateException("render failed");
+        }));
+
+        assertTrue(visible.visible);
+        assertFalse(alreadyHidden.visible);
+        assertSame(visible, parent.getFocused());
+    }
+
+    @Test
+    void modalConsumesEveryInputAndEscapeUsesCancel() {
+        AtomicInteger cancels = new AtomicInteger();
+        TestModal modal = new TestModal(new TestParent(), cancels::incrementAndGet);
+
+        assertTrue(modal.mouseClicked(-50, -50, 0));
+        assertTrue(modal.mouseReleased(-50, -50, 0));
+        assertTrue(modal.mouseDragged(-50, -50, 0, 3, 4));
+        assertTrue(modal.mouseScrolled(-50, -50, 1));
+        assertTrue(modal.keyPressed(GLFW.GLFW_KEY_A, 0, 0));
+        assertTrue(modal.keyReleased(GLFW.GLFW_KEY_A, 0, 0));
+        assertTrue(modal.charTyped('a', 0));
+        assertTrue(modal.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+        assertTrue(cancels.get() == 1);
+    }
+
+    private static final class TestParent extends Screen {
+        TestParent() { super(Component.empty()); }
+
+        Button attach(boolean visible) {
+            Button button = Button.builder(Component.literal("parent"), ignored -> {})
+                    .bounds(0, 0, 20, 20).build();
+            button.visible = visible;
+            return addRenderableWidget(button);
+        }
+    }
+
+    private static final class TestModal extends InertParentModalScreen {
+        private final Runnable cancel;
+
+        TestModal(Screen parent, Runnable cancel) {
+            super(Component.literal("modal"), parent);
+            this.cancel = cancel;
+        }
+
+        @Override protected void cancelModal() { cancel.run(); }
+    }
+}
