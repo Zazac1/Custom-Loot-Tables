@@ -40,7 +40,11 @@ public final class ClientInit {
     private static final Gson GSON = new Gson();
     private static Integer previousGuiScale;
     private static Boolean editorAutomaticGuiScale;
-    private static List<String> preloadedCatalog = List.of();
+    private static final PreloadedLootCatalog PRELOADED_CATALOG = new PreloadedLootCatalog();
+    private static final java.util.concurrent.Executor PRELOAD_EXECUTOR = java.util.concurrent.Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "customloottables-resource-discovery"); thread.setDaemon(true); return thread;
+    });
+    private static boolean startupPreloadInitialized;
     private static String activeClientWorldId = "";
     /** Opening must wait until the chat screen has completed its command-close cycle. */
     private static boolean pendingSoloEditorOpen;
@@ -58,6 +62,11 @@ public final class ClientInit {
         ));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             Minecraft client = Minecraft.getInstance();
+            if (!startupPreloadInitialized) {
+                startupPreloadInitialized = true;
+                ClientLootStacks.preloadAtStartup(client);
+                refreshPreloadedCatalog(ConfigLoader.get().preload_loot_tables_on_startup);
+            }
             openDeferredEditorIfReady();
             if (pendingSoloEditorOpen) {
                 pendingSoloEditorOpen = false;
@@ -68,9 +77,6 @@ public final class ClientInit {
             updateGuiScale(client);
             showLocalWorldEditorHint(client);
         });
-        if (ConfigLoader.get().preload_loot_tables_on_startup) {
-            preloadedCatalog = DefaultLootTableCatalog.collect(List.of());
-        }
     }
 
     public static void receiveOpenEditor(OpenEditorPayload payload) {
@@ -215,15 +221,23 @@ public final class ClientInit {
     }
 
     static List<String> catalog(Collection<String> loadedIds, boolean preloadEnabled) {
-        if (!preloadEnabled || preloadedCatalog.isEmpty()) return DefaultLootTableCatalog.collect(loadedIds);
-        ArrayList<String> merged = new ArrayList<>(preloadedCatalog);
-        if (loadedIds != null) merged.addAll(loadedIds);
+        ArrayList<String> merged = new ArrayList<>(DefaultLootTableCatalog.collect(loadedIds));
+        if (preloadEnabled) merged.addAll(PRELOADED_CATALOG.snapshot().tableIds());
         return merged.stream().distinct().sorted().toList();
     }
 
+    static long catalogRevision() { return PRELOADED_CATALOG.snapshot().revision(); }
+
     static void refreshPreloadedCatalog(boolean enabled) {
-        preloadedCatalog = enabled ? DefaultLootTableCatalog.collect(List.of()) : List.of();
+        if (!enabled) {
+            PRELOADED_CATALOG.cancel();
+            BulkLootPreviewIndex.cancel();
+            return;
+        }
+        Minecraft client = Minecraft.getInstance();
+        PRELOADED_CATALOG.refresh(DefaultLootTableCatalog.collect(List.of()),
+                ClientLootTablePreviewLoader::discoverLootTableIds, PRELOAD_EXECUTOR, client::execute,
+                catalog -> BulkLootPreviewIndex.prepare(client, catalog, "startup", false),
+                error -> CustomLootTablesMod.LOGGER.warn("Could not preload mod loot resources", error));
     }
 }
-
-

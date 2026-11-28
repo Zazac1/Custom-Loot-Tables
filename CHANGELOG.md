@@ -2,6 +2,14 @@
 
 ## 1.2.6+26.1.2
 
+- Start the existing item-palette preload before resource previews; modern item components are prepared before a world is connected.
+- Resolve loot-function enchantment options in pre-world previews through the same compatibility catalogue as the reference ports.
+- Discover arbitrary mod loot tables before a world is opened, including physical JARs, nested archives and exploded/virtual development roots.
+- Read indexed tables and item tags for previews and bulk search, using the native data-directory names for this Minecraft version.
+- Refresh already-open catalogues after asynchronous discovery; disabling/restarting preload rejects stale completions.
+- Add regression coverage for archive/directory discovery, nested resources, cache recovery and asynchronous cancellation/publication.
+
+
 - Preserve composed sequence functions when exporting to Minecraft 26.3, while still converting sequence loot entries correctly.
 
 - Preserve legacy table roll counts in the runtime pool provider and exported datapack.
