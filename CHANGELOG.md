@@ -2,6 +2,8 @@
 
 ## 1.2.6+26.3
 
+- Preserve composed sequence functions when exporting to Minecraft 26.3, while still converting sequence loot entries correctly.
+
 - Preserve legacy table roll counts in the runtime pool provider and exported datapack.
 - Preserve unrelated modern entry modifiers when changing the exported item count.
 
