@@ -83,3 +83,11 @@ During manual review, check Import, Export and Recover backup at smaller GUI hei
 `gradlew runServer -PbasicValidation` runs the development-only `RuntimeLootValidation` subscriber. Use the isolated `build/runtime-validation` directory with EULA accepted, `server-port=0`, a flat plains world and the `clt-runtime` fixture datapack. Its loot tables are the version-adapted fixtures from Fabric 26.3 under `src/gametest/resources/data/customloottables_test/loot_table`. Pack format is 121. The run must print `CLT_RUNTIME_VALIDATION_PASS: 11 configured tables and restoration`, then stop. A successful Gradle exit alone does not prove the scenario passed.
 
 The test seeds an isolated configuration, reloads eleven overrides, checks runtime drops including nested tables and preserved modifiers, clears the overrides, reloads again and checks every original table is restored. All validation classes are excluded from distributable JARs.
+
+## Post-port behavioural audit (1.2.6)
+
+The same regression now verifies that a legacy table with five rolls retains five rolls in its effective pool and exported datapack. Bulk-state, bulk-editing, map parsing and configuration-share/export tests use the reference behaviour contracts. The disk-safety tests remain part of every build.
+
+`ModernExportParityTest` checks that changing the count of a modern entry preserves its unrelated smelting modifier in the exported datapack.
+
+The workspace audit is recorded in `validation/results/functional-parity-audit.md` at the multi-version workspace root. Multiplayer permission interactions, native chooser cancellation/focus and every screen/GUI scale still require in-game review.

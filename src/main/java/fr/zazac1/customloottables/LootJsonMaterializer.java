@@ -13,7 +13,7 @@ final class LootJsonMaterializer {
         JsonObject pool;
         try {
             pool = definition.raw_json == null || definition.raw_json.isBlank()
-                    ? new JsonObject() : JsonParser.parseString(definition.raw_json).getAsJsonObject().deepCopy();
+                    ? new JsonObject() : LootJsonCompatibility.editor(JsonParser.parseString(definition.raw_json)).getAsJsonObject();
         } catch (RuntimeException ignored) {
             pool = new JsonObject();
         }
@@ -37,7 +37,7 @@ final class LootJsonMaterializer {
         JsonObject entry;
         try {
             entry = definition.raw_json == null || definition.raw_json.isBlank()
-                    ? new JsonObject() : JsonParser.parseString(definition.raw_json).getAsJsonObject().deepCopy();
+                    ? new JsonObject() : LootJsonCompatibility.editor(JsonParser.parseString(definition.raw_json)).getAsJsonObject();
         } catch (RuntimeException ignored) {
             entry = new JsonObject();
         }
