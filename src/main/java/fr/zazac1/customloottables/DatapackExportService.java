@@ -278,6 +278,12 @@ public final class DatapackExportService {
 
     private static void adapt26_3Modifiers(JsonElement element) {
         visitObjects(element, object -> {
+            // A sequence function keeps its own function list. A sequence loot entry
+            // has children and still needs its attached functions converted to a modifier.
+            JsonElement kind = object.get("type");
+            if (kind != null && kind.isJsonPrimitive()
+                    && ("minecraft:sequence".equals(kind.getAsString()) || "sequence".equals(kind.getAsString()))
+                    && !object.has("children")) return;
             JsonElement functions = object.remove("functions");
             if (functions != null && functions.isJsonArray()) {
                 JsonArray modifiers = functions.getAsJsonArray();

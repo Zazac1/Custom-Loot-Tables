@@ -85,3 +85,5 @@ The same regression now verifies that a legacy table with five rolls retains fiv
 Restoration tests verify that an automatic world copy retains only a disabled library marker and drops former customization content. Known parity gaps remain in this legacy client: no pre-bulk snapshot/undo workflow, indexed/indirect bulk search, searchable compatibility-filtered enchantment catalogue, or equivalent offline resource discovery. Custom Recipes loading also retains its legacy eager stack-decoding/name-fallback policy. Passing builds do not certify full client feature parity.
 
 The workspace audit is recorded in `validation/results/functional-parity-audit.md` at the multi-version workspace root. Multiplayer permission interactions, native chooser cancellation/focus and every screen/GUI scale still require in-game review.
+
+The export regressions also distinguish a sequence function from a sequence loot entry when converting to the 26.3 modifier schema.
