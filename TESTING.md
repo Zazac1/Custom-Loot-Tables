@@ -88,3 +88,7 @@ The export regressions also distinguish a sequence function from a sequence loot
 
 
 The pre-world resource regressions use the actual loot_tables and tags/items folders for this Minecraft version, including arbitrary tables, directory/archive origins, nested source tables and item-tag previews.
+
+## Main-menu shortcut
+
+Without Mod Menu, check the 20x20 logo button at `(width - 28, height - 40)`. With Custom Recipe also installed, Custom Loot Tables moves to `height - 64`, leaving a four-pixel gap above the recipe button. Clicking opens the local global editor with target selection unlocked; closing returns to the title screen. Resize the window and confirm both buttons remain clickable. With Mod Menu installed, this shortcut is absent and its existing configuration entry still opens the editor. Pause-menu placement remains `height - 28` alone or `height - 52` with Custom Recipe.
