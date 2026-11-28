@@ -88,21 +88,23 @@ final class BulkLootChangesScreen extends StyledScreen {
         search.setChangedListener(value -> { query = value; suggestionScroll = 0; });
         addDrawableChild(search);
 
-        int buttonsWidth = 402;
+        int buttonsWidth = Math.min(402, width - 24);
+        int restoreWidth = buttonsWidth * 150 / 402;
+        int actionWidth = (buttonsWidth - restoreWidth - 12) / 2;
         int buttonsX = width / 2 - buttonsWidth / 2;
         ButtonWidget restore = ButtonWidget.builder(Text.translatable(mode == Mode.ITEM
                                 ? "customloottables.bulk.restore_item"
                                 : "customloottables.bulk.restore_enchantment"),
                         button -> restorePreBulkSave())
-                .dimensions(buttonsX, height - 24, 150, 20).build();
+                .dimensions(buttonsX, height - 24, restoreWidth, 20).build();
         restore.active = !scanning && canRestoreCurrentBulk();
         addDrawableChild(restore);
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.save"),
                         button -> configScreen.saveFromSubmenu())
-                .dimensions(buttonsX + 154, height - 24, 120, 20).build());
+                .dimensions(buttonsX + restoreWidth + 4, height - 24, actionWidth, 20).build());
         ButtonWidget apply = ButtonWidget.builder(Text.translatable(mode == Mode.ITEM
                         ? "customloottables.bulk.apply" : "customloottables.bulk.apply_disable"), button -> apply())
-                .dimensions(buttonsX + 282, height - 24, 120, 20).build();
+                .dimensions(buttonsX + restoreWidth + actionWidth + 12, height - 24, actionWidth, 20).build();
         apply.active = !scanning
                 && results.stream().anyMatch(result -> !result.indirect
                         && result.selected != result.initialIncluded);

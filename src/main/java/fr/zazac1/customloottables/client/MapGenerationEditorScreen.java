@@ -36,7 +36,8 @@ final class MapGenerationEditorScreen extends StyledScreen {
 
     private int panelX() { return Math.max(12, (width - PANEL_W) / 2); }
     private int panelW() { return Math.min(PANEL_W, width - 24); }
-    private int panelY() { return Math.max(36, (height - PANEL_H) / 2); }
+    private int panelY() { return Math.max(28, (height - PANEL_H) / 2); }
+    private int rowY(int row) { return panelY() + (height < 310 ? 54 + row * 24 : 80 + row * 30); }
     private int fieldX() { return panelX() + 178; }
     private int fieldW() { return panelW() - 190; }
 
@@ -51,18 +52,18 @@ final class MapGenerationEditorScreen extends StyledScreen {
                     error = "";
                     clearAndInit();
                 }).tooltip(Tooltip.of(Text.translatable("customloottables.maps.enabled_help")))
-                .dimensions(x + 12, y + 44, panelW() - 24, 20).build();
+                .dimensions(x + 12, y + (height < 310 ? 28 : 44), panelW() - 24, 20).build();
         addDrawableChild(enabled);
 
-        destinationField = textField(fieldX(), y + 80, fieldW(), working.destination, 256);
+        destinationField = textField(fieldX(), rowY(0), fieldW(), working.destination, 256);
         destinationField.setPlaceholder(Text.translatable("customloottables.maps.destination_placeholder"));
         destinationField.setTooltip(Tooltip.of(Text.translatable("customloottables.maps.destination_help")));
-        decorationField = textField(fieldX(), y + 110, fieldW(), working.decoration, 128);
+        decorationField = textField(fieldX(), rowY(1), fieldW(), working.decoration, 128);
         decorationField.setPlaceholder(Text.literal("minecraft:red_x"));
         decorationField.setTooltip(Tooltip.of(Text.translatable("customloottables.maps.decoration_help")));
-        zoomField = integerField(fieldX(), y + 140, fieldW(), working.zoom, 1);
+        zoomField = integerField(fieldX(), rowY(2), fieldW(), working.zoom, 1);
         zoomField.setTooltip(Tooltip.of(Text.translatable("customloottables.maps.zoom_help")));
-        radiusField = integerField(fieldX(), y + 170, fieldW(), working.search_radius, 3);
+        radiusField = integerField(fieldX(), rowY(3), fieldW(), working.search_radius, 3);
         radiusField.setTooltip(Tooltip.of(Text.translatable("customloottables.maps.radius_help")));
         destinationField.setEditable(working.enabled);
         decorationField.setEditable(working.enabled);
@@ -76,7 +77,7 @@ final class MapGenerationEditorScreen extends StyledScreen {
                     working.skip_existing_chunks = !working.skip_existing_chunks;
                     clearAndInit();
                 }).tooltip(Tooltip.of(Text.translatable("customloottables.maps.skip_existing_help")))
-                .dimensions(fieldX(), y + 200, fieldW(), 20).build()).active = working.enabled;
+                .dimensions(fieldX(), rowY(4), fieldW(), 20).build()).active = working.enabled;
 
         addDrawableChild(ButtonWidget.builder(Text.translatable("customloottables.button.cancel"),
                         button -> close())
@@ -135,7 +136,7 @@ final class MapGenerationEditorScreen extends StyledScreen {
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
         super.renderBackground(context, mouseX, mouseY, delta);
-        ScreenStyle.panel(context, panelX(), panelY(), panelX() + panelW(), panelY() + PANEL_H - 34);
+        ScreenStyle.panel(context, panelX(), panelY(), panelX() + panelW(), Math.min(height - 30, panelY() + PANEL_H - 34));
     }
 
     @Override
@@ -148,12 +149,12 @@ final class MapGenerationEditorScreen extends StyledScreen {
         context.drawTextWithShadow(textRenderer, Text.translatable("customloottables.maps.editing_item",
                 ClientLootStacks.fromEntry(target).getName()), x + 38, y + 12, ScreenStyle.TEXT);
         context.drawTextWithShadow(textRenderer, Text.literal(target.item_id), x + 38, y + 24, ScreenStyle.MUTED);
-        drawLabel(context, "customloottables.maps.destination", y + 86);
-        drawLabel(context, "customloottables.maps.decoration", y + 116);
-        drawLabel(context, "customloottables.maps.zoom", y + 146);
-        drawLabel(context, "customloottables.maps.radius", y + 176);
+        drawLabel(context, "customloottables.maps.destination", rowY(0) + 6);
+        drawLabel(context, "customloottables.maps.decoration", rowY(1) + 6);
+        drawLabel(context, "customloottables.maps.zoom", rowY(2) + 6);
+        drawLabel(context, "customloottables.maps.radius", rowY(3) + 6);
         if (!error.isBlank()) context.drawCenteredTextWithShadow(textRenderer, error,
-                width / 2, panelY() + PANEL_H - 47, 0xFFFF5555);
+                width / 2, height - 36, 0xFFFF5555);
     }
 
     private void drawLabel(DrawContext context, String key, int y) {

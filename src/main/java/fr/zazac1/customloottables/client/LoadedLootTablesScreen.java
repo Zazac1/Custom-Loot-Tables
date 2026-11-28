@@ -92,7 +92,7 @@ final class LoadedLootTablesScreen extends StyledScreen {
         addDrawableChild(search);
 
         int filterGap = 3;
-        int filterW = Math.max(38, (previewW() - filterGap * 2) / 3);
+        int filterW = Math.max(1, (previewW() - filterGap * 2) / 3);
         addDrawableChild(ButtonWidget.builder(sourceLabel(), button -> {
             source = switch (source) { case "all" -> "vanilla"; case "vanilla" -> "modded"; default -> "all"; };
             resetList();
