@@ -2,6 +2,8 @@
 
 ## 1.2.6+26.2
 
+- Add a main-menu logo shortcut when Mod Menu is absent; stack it 24 pixels above Custom Recipe when both mods are installed.
+
 - Start the existing item-palette preload before resource previews; modern item components are prepared before a world is connected.
 - Resolve loot-function enchantment options in pre-world previews through the same compatibility catalogue as the reference ports.
 - Discover arbitrary mod loot tables before a world is opened, including physical JARs, nested archives and exploded/virtual development roots.
