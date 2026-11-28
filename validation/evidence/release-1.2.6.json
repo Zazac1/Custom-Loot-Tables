@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "validated_at": "2026-11-28T21:46:10.089840+00:00",
+  "version": "1.2.6+26.3",
+  "variant": "NeoForge_26.3",
+  "unit_tests": {
+    "tests": 155,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "source_tree_sha256": "78441cfa48ee626d55ce088cbf7f7d9053db77bb53bb5e6e969ef02fac3a85ce",
+  "artifact_sha256": "b0fb45e77f7fa47b559885ecf824c175b0b139762156e93fddd4e488d66bab13",
+  "native_client": {
+    "screens_and_presets": 34,
+    "render_and_bounds_checks": 70,
+    "physical_window_sizes": [
+      [
+        640,
+        480
+      ],
+      [
+        1280,
+        720
+      ]
+    ],
+    "gui_scale": 2,
+    "partner": "matching Custom Recipe 1.5.3",
+    "log_sha256": "7eefe18c78df40727311beb291e8d757fa6d1722d62e61725af10306acb0b538"
+  },
+  "live_server": {
+    "status": "PASS",
+    "covers": "reload, configured loot and original-table restoration"
+  },
+  "logs": "Full logs and the cross-version drivers are retained in the shared workspace validation/release folder."
+}

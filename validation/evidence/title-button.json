@@ -2,9 +2,9 @@
   "variant": "NeoForge_26.3",
   "version": "1.2.6+26.3",
   "status": "PASS",
-  "verified_at": "2026-11-28T20:03:54.691431+00:00",
+  "verified_at": "2026-11-28T21:45:58.335225+00:00",
   "source_sha256": "861796aeb465ab275bb42fac562c6d3ef5885426315df6c78841daf0c081218d",
-  "artifact_sha256": "e340c6ff182bb093c8d9645c8388617e7a42dcda9ba0d705a5baed18c808dbd0",
+  "artifact_sha256": "b0fb45e77f7fa47b559885ecf824c175b0b139762156e93fddd4e488d66bab13",
   "unit_tests": {
     "tests": 155,
     "failures": 0,
@@ -16,7 +16,7 @@
       "case": "recipes",
       "status": "PASS",
       "marker": "CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=false; native widgets, correct separation, editor target selection and return",
-      "log_sha256": "1301587cd873aa2a1666b5929c18865f01a630b2ab06d09ee80db9edb41940a8"
+      "log_sha256": "7eefe18c78df40727311beb291e8d757fa6d1722d62e61725af10306acb0b538"
     }
   ],
   "custom_recipe_version": "1.5.3+26.3",
