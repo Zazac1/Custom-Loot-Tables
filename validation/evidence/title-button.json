@@ -2,9 +2,9 @@
   "variant": "Forge_1.16.5",
   "version": "1.2.6+1.16.5",
   "status": "PASS",
-  "verified_at": "2026-11-28T19:57:06.436743+00:00",
+  "verified_at": "2026-11-28T21:45:56.216330+00:00",
   "source_sha256": "f9e2f49eb9affb8850d98d213c33cb85df0960289920872537aae5971fdb1ce4",
-  "artifact_sha256": "65064d02d9367a433f7c8386eb33f581c4306a13af1f767967ade28741c7acec",
+  "artifact_sha256": "da79336fdfcd70aae32d3697ddff4b5c0cd70eef876ea78edf32ecbae4ca09fa",
   "unit_tests": {
     "tests": 153,
     "failures": 0,
@@ -15,8 +15,8 @@
     {
       "case": "recipes",
       "status": "PASS",
-      "marker": "[20:56:13] [customloottables-title-button-validation/INFO] [STDOUT/]: [fr.zazac1.customloottables.validation.TitleButtonValidation:lambda$start$3:42]: CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=false; native widgets, correct separation, editor target selection and return",
-      "log_sha256": "6dd87e63e67d130b6be35a19ec7d99c4ff11509d936b953189966da097fc090b"
+      "marker": "[21:47:22] [customloottables-title-button-validation/INFO] [STDOUT/]: [fr.zazac1.customloottables.validation.TitleButtonValidation:lambda$start$3:43]: CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=false; native widgets, correct separation, editor target selection and return",
+      "log_sha256": "75ebd502c34c7a05a2344ac139a913e2ba24d10e5a60aeb96e846b85ef40c416"
     }
   ],
   "custom_recipe_version": "1.5.3+1.16.5",

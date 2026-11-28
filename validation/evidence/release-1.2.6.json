@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "validated_at": "2026-11-28T21:46:10.089840+00:00",
+  "version": "1.2.6+1.16.5",
+  "variant": "Forge_1.16.5",
+  "unit_tests": {
+    "tests": 153,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "source_tree_sha256": "5233ed91c24d9633a4ca0b4fdc71adbadcf643340a7e35bcb250f31c68a827fa",
+  "artifact_sha256": "da79336fdfcd70aae32d3697ddff4b5c0cd70eef876ea78edf32ecbae4ca09fa",
+  "native_client": {
+    "screens_and_presets": 34,
+    "render_and_bounds_checks": 70,
+    "physical_window_sizes": [
+      [
+        640,
+        480
+      ],
+      [
+        1280,
+        720
+      ]
+    ],
+    "gui_scale": 2,
+    "partner": "matching Custom Recipe 1.5.3",
+    "log_sha256": "75ebd502c34c7a05a2344ac139a913e2ba24d10e5a60aeb96e846b85ef40c416"
+  },
+  "live_server": {
+    "status": "PASS",
+    "covers": "reload, configured loot and original-table restoration"
+  },
+  "logs": "Full logs and the cross-version drivers are retained in the shared workspace validation/release folder."
+}

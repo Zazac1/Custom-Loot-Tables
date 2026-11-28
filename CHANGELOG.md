@@ -2,6 +2,11 @@
 
 ## 1.2.6+1.16.5
 
+- Preserve custom-item NBT/components, original enchantments and source functions when editing existing pools.
+
+- Keep every condition field accessible through pagination on compact windows; fit bulk actions, map settings and enchantment weights within the screen.
+- Avoid an invalid clipping area when table-ID autocomplete has no suggestions.
+
 - Add a main-menu logo shortcut when Mod Menu is absent; stack it 24 pixels above Custom Recipe when both mods are installed.
 
 - Complete the reference editor workflow: indexed bulk search, indirect source tables, exclusions and restoration of the state before the last bulk change.
