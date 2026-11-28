@@ -77,3 +77,11 @@ A port is accepted only when the automatic suite passes and this manual review i
 The build runs disk-safety regressions for strict imports, missing/corrupt primary files, newer-format protection, transactional writes, recovery mirrors, retention limits and merges preserving current world data.
 
 During manual review, check Import, Export and Recover backup at smaller GUI heights. Confirm and cancel full imports, then check staging until Save. Select and cancel native dialogs and confirm Minecraft regains focus.
+
+## Post-port behavioural audit (1.2.6)
+
+The same regression now verifies that a legacy table with five rolls retains five rolls in its effective pool and exported datapack. Bulk-state, bulk-editing, map parsing and configuration-share/export tests use the reference behaviour contracts. The disk-safety tests remain part of every build.
+
+Restoration tests verify that an automatic world copy retains only a disabled library marker and drops former customization content. Known parity gaps remain in this legacy client: no pre-bulk snapshot/undo workflow, indexed/indirect bulk search, searchable compatibility-filtered enchantment catalogue, or equivalent offline resource discovery. Custom Recipes loading also retains its legacy eager stack-decoding/name-fallback policy. Passing builds do not certify full client feature parity.
+
+The workspace audit is recorded in `validation/results/functional-parity-audit.md` at the multi-version workspace root. Multiplayer permission interactions, native chooser cancellation/focus and every screen/GUI scale still require in-game review.

@@ -268,26 +268,19 @@ public final class ConfigScreen extends StyledScreen {
         if (index >= 0) tables().set(index, replacement); else tables().add(replacement);
     }
 
-    void deleteTable(LootTableDefinition definition) { tables().remove(definition); }
+    void deleteTable(LootTableDefinition definition) { if (tables().remove(definition)) BulkLootStateEditor.discard(targetConfig(), definition.id); }
     boolean hasTargetTable(String id) { return findTargetTable(id) != null; }
-    boolean hasEffectiveTable(String id) { return findEffectiveTable(id) != null; }
+    boolean hasEffectiveTable(String id) { LootTableDefinition table = findEffectiveTable(id); return table != null && table.enabled; }
     boolean isOriginalRestored(String id) {
         LootTableDefinition local = findTargetTable(id);
         return local != null && !local.enabled;
     }
 
     void restoreOriginal(String id) {
-        LootTableDefinition local = findTargetTable(id);
-        if (local == null) return;
-        if (!isGlobalTarget() && local.global_library_source_id != null
-                && !local.global_library_source_id.trim().isEmpty()) {
-            // Keep the managed All Worlds copy so synchronization does not recreate
-            // it immediately, but disable its gameplay effect for this one world.
-            local.enabled = false;
-        } else {
-            deleteTable(local);
-        }
+        BulkLootStateEditor.discard(targetConfig(), id);
+        restoreOriginal(targetConfig(), isGlobalTarget(), id);
     }
+
 
     LootTableDefinition createWorldOverride(String id) {
         return null;
@@ -464,4 +457,24 @@ public final class ConfigScreen extends StyledScreen {
     }
 
     public boolean isIngameMenuScreen() { return true; }
+    static void restoreOriginal(LootTargetConfig target, boolean globalTarget, String id) {
+        if (target == null || target.loot_tables == null) return;
+        LootTableDefinition local = target.loot_tables.stream()
+                .filter(table -> table != null && table.id.equals(id)).findFirst().orElse(null);
+        if (local == null) return;
+        if (!globalTarget && local.global_library_source_id != null
+                && !local.global_library_source_id.trim().isEmpty()) {
+            // Keep only a disabled synchronization marker. Retaining the former pools
+            // would make Edit reopen the customization that was just restored.
+            LootTableDefinition restored = new LootTableDefinition();
+            restored.id = local.id;
+            restored.type = local.type;
+            restored.mode = "replace";
+            restored.enabled = false;
+            restored.global_library_source_id = local.global_library_source_id;
+            target.loot_tables.set(target.loot_tables.indexOf(local), restored);
+        } else {
+            target.loot_tables.remove(local);
+        }
+    }
 }

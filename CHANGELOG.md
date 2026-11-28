@@ -2,6 +2,9 @@
 
 ## 1.2.6+1.16.5
 
+- Preserve legacy table roll counts in the runtime pool provider and exported datapack.
+- Restore automatic world copies as empty disabled source markers and discard stale bulk state.
+
 - Ported the validated 1.2.6 configuration safeguards: transactional saves, independent recovery mirrors, legacy backups, rotating history and recovery of missing or unreadable primary files.
 - Preserve newer-format configurations, current world names, existing table changes and unrelated backup-folder files.
 - Confirm complete imports before changing the editor draft; reject malformed or incompatible backups.
