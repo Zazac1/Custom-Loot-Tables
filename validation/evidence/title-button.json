@@ -2,9 +2,9 @@
   "variant": "Forge_1.18.2",
   "version": "1.2.6+1.18.2",
   "status": "PASS",
-  "verified_at": "2026-11-28T20:03:54.159619+00:00",
+  "verified_at": "2026-11-28T21:45:56.497179+00:00",
   "source_sha256": "887b4dea1d78c7cf9d729e13d010a1168aea0dc8fef7aa25c8345aff4bd1eb5d",
-  "artifact_sha256": "7316e7c6b25c0699281906b62e39a0c183735cfe0303ab1cb5cfe537bc6071fc",
+  "artifact_sha256": "896d421fd949581c622791d0b94787ee899299df346455f015f945eea98b5a77",
   "unit_tests": {
     "tests": 134,
     "failures": 0,
@@ -16,7 +16,7 @@
       "case": "recipes",
       "status": "PASS",
       "marker": "CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=false; native widgets, correct separation, editor target selection and return",
-      "log_sha256": "6958e6575984ab9ac3000d5a9942b68b1a435149cff077d96afdf94a6e45b53c"
+      "log_sha256": "995e39f079168e8167d96c658deecbcff7c2fa4a72e6f4edc239d2f80a2f77c8"
     }
   ],
   "custom_recipe_version": "1.5.3+1.18.2",

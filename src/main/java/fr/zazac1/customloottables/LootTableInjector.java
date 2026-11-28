@@ -7,33 +7,19 @@ import com.google.gson.JsonParser;
 import com.google.gson.Gson;
 import fr.zazac1.customloottables.mixin.LootTableAccessor;
 import fr.zazac1.customloottables.mixin.LootTableBuilderAccessor;
-import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.Deserializers;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
-import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
-import net.minecraft.world.level.storage.loot.functions.SetNbtFunction;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSet;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
-import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.LootTableLoadEvent;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Set;
@@ -41,12 +27,12 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class LootTableInjector {
+    private static final ThreadLocal<Boolean> DECODING_POOL = ThreadLocal.withInitial(() -> false);
     private static final Gson LOOT_GSON = Deserializers.createLootTableSerializer().create();
     private static final Set<String> LOADED_TABLE_IDS = ConcurrentHashMap.newKeySet();
 
     public static void initialize() {
         MinecraftForge.EVENT_BUS.addListener(LootTableInjector::onReloadListeners);
-        MinecraftForge.EVENT_BUS.addListener(LootTableInjector::onLootTableLoad);
     }
 
     private static void onReloadListeners(AddReloadListenerEvent event) {
@@ -59,28 +45,43 @@ public final class LootTableInjector {
         });
     }
 
-    private static void onLootTableLoad(LootTableLoadEvent event) {
-        ResourceLocation id = event.getName();
-        LOADED_TABLE_IDS.add(id.toString());
-        LootTableDefinition replacement = findReplacement(id);
-        if (replacement != null) {
-            LootTable.Builder builder = LootTable.lootTable().setParamSet(contextType(replacement.type));
-            if (!"empty".equals(replacement.mode)) addPools(builder, replacement, id);
-            event.setTable(builder.build());
-        } else {
-            LootTableDefinition appended = find(id, "append");
-            if (appended != null) {
-                LootTable.Builder additions = LootTable.lootTable().setParamSet(contextType(appended.type));
-                addPools(additions, appended, id);
-                List<LootPool> addedPools = ((LootTableBuilderAccessor) additions).customLootTables$getPools();
-                LootTableAccessor accessor = (LootTableAccessor) (Object) event.getTable();
-                List<LootPool> pools = new ArrayList<>(accessor.customloottables$getPools());
-                pools.addAll(addedPools);
-                accessor.customloottables$setPools(pools);
+    /** Applies once after Forge and other mods decode either a built-in or user datapack table. */
+    public static LootTable applyOverrides(ResourceLocation id, LootTable original) {
+        if (original == null || DECODING_POOL.get()) return original;
+        try {
+            LootTable result = original;
+            LOADED_TABLE_IDS.add(id.toString());
+            LootTableDefinition replacement = findReplacement(id);
+            if (replacement != null) {
+                LootTable.Builder builder = LootTable.lootTable().setParamSet(contextType(replacement.type));
+                if (!"empty".equals(replacement.mode)) addPools(builder, replacement, id);
+                result = builder.build();
+            } else {
+                LootTableDefinition appended = find(id, "append");
+                if (appended != null) {
+                    LootTable.Builder additions = LootTable.lootTable().setParamSet(contextType(appended.type));
+                    addPools(additions, appended, id);
+                    List<LootPool> addedPools = ((LootTableBuilderAccessor) additions).customLootTables$getPools();
+                    LootTableAccessor accessor = (LootTableAccessor) (Object) original;
+                    List<LootPool> pools = new ArrayList<>(accessor.customloottables$getPools());
+                    pools.addAll(addedPools);
+                    result = LootTableAccessor.customloottables$create(original.getParamSet(), pools.toArray(new LootPool[0]),
+                            accessor.customloottables$getFunctions());
+                }
             }
+            if (result != original) {
+                result.setLootTableId(id);
+                result.freeze();
+            }
+            RuntimeLootObservationService.registerLoadedTable(id, result);
+            LootTablePreviewService.registerEffective(id, result);
+            return result;
+        } catch (RuntimeException error) {
+            CustomLootTablesMod.LOGGER.error("Could not apply loot configuration {}; preserving the original table", id, error);
+            RuntimeLootObservationService.registerLoadedTable(id, original);
+            LootTablePreviewService.registerEffective(id, original);
+            return original;
         }
-        RuntimeLootObservationService.registerLoadedTable(id, event.getTable());
-        LootTablePreviewService.registerEffective(id, event.getTable());
     }
 
     public static List<String> loadedTableIds() {
@@ -161,6 +162,7 @@ public final class LootTableInjector {
             entry.addProperty("type", "minecraft:item");
             entry.addProperty("name", definition.item_id);
             entry.addProperty("weight", definition.weight);
+            applyCustomStackData(entry, definition);
             updateCountFunction(entry, definition.min_count, definition.max_count);
             updateWeightedEnchantmentsFunction(entry, definition.enchantments,
                     definition.disable_vanilla_enchantments);
@@ -169,6 +171,19 @@ public final class LootTableInjector {
         entry.addProperty("weight", definition.weight);
         if (definition.conditions_modified) replaceArray(entry, "conditions", definition.conditions_json);
         return entry;
+    }
+
+    private static void applyCustomStackData(JsonObject entry, LootEntryDefinition definition) {
+        if (definition.stack_data == null || definition.stack_data.trim().isEmpty()) return;
+        net.minecraft.world.item.ItemStack stack = CustomRecipeItemBridge.stackFor(definition);
+        if (stack.isEmpty() || !stack.hasTag()) return;
+        JsonObject nbt = new JsonObject();
+        nbt.addProperty("function", "minecraft:set_nbt");
+        nbt.addProperty("tag", stack.getTag().toString());
+        JsonArray functions = new JsonArray(); functions.add(nbt);
+        if (entry.has("functions") && entry.get("functions").isJsonArray())
+            for (JsonElement function : entry.getAsJsonArray("functions")) functions.add(function);
+        entry.add("functions", functions);
     }
 
     private static void replaceArray(JsonObject target, String key, String json) {
@@ -299,43 +314,23 @@ public final class LootTableInjector {
         for (LootPoolDefinition poolDefinition : definition.effectivePools()) {
             JsonObject json = materializePoolJson(poolDefinition);
             addMultiBlockCondition(json, definition, tableId);
+            JsonObject wrapper = new JsonObject();
+            wrapper.addProperty("type", "minecraft:" + definition.type);
+            JsonArray pools = new JsonArray();
+            pools.add(json);
+            wrapper.add("pools", pools);
+            boolean previous = DECODING_POOL.get();
             try {
-                LootPool decoded = LOOT_GSON.fromJson(json, LootPool.class);
-                if (decoded != null) {
-                    ((LootTableBuilderAccessor) table).customLootTables$getPools().add(decoded);
-                    continue;
-                }
-            } catch (RuntimeException error) {
-                CustomLootTablesMod.LOGGER.warn(
-                        "Could not decode preserved pool for {}; using the simple fallback.", tableId, error);
+                DECODING_POOL.set(true);
+                LootTable decoded = net.minecraftforge.common.ForgeHooks.loadLootTable(
+                        LOOT_GSON, tableId, wrapper, true, null);
+                List<LootPool> decodedPools = ((LootTableAccessor) (Object) decoded).customloottables$getPools();
+                if (decodedPools.size() != 1) throw new IllegalStateException("Expected one preserved loot pool");
+                ((LootTableBuilderAccessor) table).customLootTables$getPools().add(decodedPools.get(0));
+            } finally {
+                DECODING_POOL.set(previous);
             }
-            addSimplePool(table, poolDefinition, definition, tableId);
         }
-    }
-
-    private static void addSimplePool(LootTable.Builder table, LootPoolDefinition poolDefinition,
-                                      LootTableDefinition definition, ResourceLocation tableId) {
-        LootPool.Builder pool = LootPool.lootPool()
-                .setRolls(ConstantValue.exactly(poolDefinition.rolls))
-                .setBonusRolls(ConstantValue.exactly((float) poolDefinition.bonus_rolls));
-        addMultiBlockCondition(pool, definition, tableId);
-        for (LootEntryDefinition entry : poolDefinition.entries) {
-            if (!entry.enabled || !"item".equals(entry.entry_type)) continue;
-            ResourceLocation id = ResourceLocation.tryParse(entry.item_id);
-            if (id == null || !Registry.ITEM.containsKey(id)) continue;
-            Item item = Registry.ITEM.get(id);
-            LootPoolSingletonContainer.Builder<?> itemBuilder = LootItem.lootTableItem(item).setWeight(entry.weight);
-            ItemStack decoded = decodeStack(entry);
-            if (!decoded.isEmpty() && decoded.hasTag()) {
-                itemBuilder.apply(SetNbtFunction.setTag(decoded.getTag().copy()));
-            }
-            if (entry.min_count != 1 || entry.max_count != 1) {
-                itemBuilder.apply(SetItemCountFunction.setCount(
-                        UniformGenerator.between(entry.min_count, entry.max_count)));
-            }
-            pool.add(itemBuilder);
-        }
-        table.withPool(pool);
     }
 
     private static void addMultiBlockCondition(JsonObject pool, LootTableDefinition definition,
@@ -360,38 +355,6 @@ public final class LootTableInjector {
         guard.add("properties", properties);
         conditions.add(guard);
         pool.add("conditions", conditions);
-    }
-
-    private static ItemStack decodeStack(LootEntryDefinition entry) {
-        if (entry.stack_data == null || entry.stack_data.isBlank()) return ItemStack.EMPTY;
-        try {
-            return ItemStack.of(TagParser.parseTag(entry.stack_data));
-        } catch (Exception ignored) {
-            return ItemStack.EMPTY;
-        }
-    }
-
-    /**
-     * Vanilla only produces block loot from one half of a two-block structure. Custom pools need the
-     * same guard, otherwise breaking a door, bed or tall block evaluates the custom pool once for
-     * each half and duplicates every configured drop.
-     */
-    private static void addMultiBlockCondition(LootPool.Builder pool, LootTableDefinition definition,
-                                               ResourceLocation tableId) {
-        if (!"block".equals(definition.type)) return;
-
-        Block block = blockForLootTable(tableId);
-        if (block == null) return;
-
-        switch (multiBlockGuard(tableId)) {
-            case LOWER_HALF -> pool.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(
-                    StatePropertiesPredicate.Builder.properties()
-                            .hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER)));
-            case BED_HEAD -> pool.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(
-                    StatePropertiesPredicate.Builder.properties()
-                            .hasProperty(BlockStateProperties.BED_PART, BedPart.HEAD)));
-            case NONE -> { }
-        }
     }
 
     /** Package-private so the porting regression suite can protect the double-drop fix. */

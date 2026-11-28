@@ -36,7 +36,8 @@ final class MapGenerationEditorScreen extends StyledScreen {
 
     private int panelX() { return Math.max(12, (width - PANEL_W) / 2); }
     private int panelW() { return Math.min(PANEL_W, width - 24); }
-    private int panelY() { return Math.max(36, (height - PANEL_H) / 2); }
+    private int panelY() { return Math.max(28, (height - PANEL_H) / 2); }
+    private int rowY(int row) { return panelY() + (height < 310 ? 54 + row * 24 : 80 + row * 30); }
     private int fieldX() { return panelX() + 178; }
     private int fieldW() { return panelW() - 190; }
 
@@ -51,18 +52,18 @@ final class MapGenerationEditorScreen extends StyledScreen {
                     error = "";
                     rebuildWidgets();
                 }).tooltip(Tooltip.create(new net.minecraft.network.chat.TranslatableComponent("customloottables.maps.enabled_help")))
-                 .bounds(x + 12, y + 44, panelW() - 24, 20).build();
+                 .bounds(x + 12, y + (height < 310 ? 28 : 44), panelW() - 24, 20).build();
         addRenderableWidget(enabled);
 
-        destinationField = textField(fieldX(), y + 80, fieldW(), working.destination, 256);
+        destinationField = textField(fieldX(), rowY(0), fieldW(), working.destination, 256);
         destinationField .setHint(new net.minecraft.network.chat.TranslatableComponent("customloottables.maps.destination_placeholder"));
         destinationField.setTooltip(Tooltip.create(new net.minecraft.network.chat.TranslatableComponent("customloottables.maps.destination_help")));
-        decorationField = textField(fieldX(), y + 110, fieldW(), working.decoration, 128);
+        decorationField = textField(fieldX(), rowY(1), fieldW(), working.decoration, 128);
         decorationField .setHint(new net.minecraft.network.chat.TextComponent("minecraft:red_x"));
         decorationField.setTooltip(Tooltip.create(new net.minecraft.network.chat.TranslatableComponent("customloottables.maps.decoration_help")));
-        zoomField = integerField(fieldX(), y + 140, fieldW(), working.zoom, 1);
+        zoomField = integerField(fieldX(), rowY(2), fieldW(), working.zoom, 1);
         zoomField.setTooltip(Tooltip.create(new net.minecraft.network.chat.TranslatableComponent("customloottables.maps.zoom_help")));
-        radiusField = integerField(fieldX(), y + 170, fieldW(), working.search_radius, 3);
+        radiusField = integerField(fieldX(), rowY(3), fieldW(), working.search_radius, 3);
         radiusField.setTooltip(Tooltip.create(new net.minecraft.network.chat.TranslatableComponent("customloottables.maps.radius_help")));
         destinationField.setEditable(working.enabled);
         decorationField.setEditable(working.enabled);
@@ -76,7 +77,7 @@ final class MapGenerationEditorScreen extends StyledScreen {
                     working.skip_existing_chunks = !working.skip_existing_chunks;
                     rebuildWidgets();
                 }).tooltip(Tooltip.create(new net.minecraft.network.chat.TranslatableComponent("customloottables.maps.skip_existing_help")))
-                 .bounds(fieldX(), y + 200, fieldW(), 20).build()).active = working.enabled;
+                 .bounds(fieldX(), rowY(4), fieldW(), 20).build()).active = working.enabled;
 
         addRenderableWidget(Button.builder(new net.minecraft.network.chat.TranslatableComponent("customloottables.button.cancel"),
                         button -> onClose())
@@ -138,7 +139,7 @@ final class MapGenerationEditorScreen extends StyledScreen {
     @Override
     public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
         super.renderBackground(context, mouseX, mouseY, delta);
-        ScreenStyle.panel(context, panelX(), panelY(), panelX() + panelW(), panelY() + PANEL_H - 34);
+        ScreenStyle.panel(context, panelX(), panelY(), panelX() + panelW(), Math.min(height - 30, panelY() + PANEL_H - 34));
     }
 
     @Override
@@ -151,12 +152,12 @@ final class MapGenerationEditorScreen extends StyledScreen {
         context .drawString(font, new net.minecraft.network.chat.TranslatableComponent("customloottables.maps.editing_item",
                 ClientLootStacks.fromEntry(target).getHoverName()), x + 38, y + 12, ScreenStyle.TEXT);
         context .drawString(font, new net.minecraft.network.chat.TextComponent(target.item_id), x + 38, y + 24, ScreenStyle.MUTED);
-        drawLabel(context, "customloottables.maps.destination", y + 86);
-        drawLabel(context, "customloottables.maps.decoration", y + 116);
-        drawLabel(context, "customloottables.maps.zoom", y + 146);
-        drawLabel(context, "customloottables.maps.radius", y + 176);
+        drawLabel(context, "customloottables.maps.destination", rowY(0) + 6);
+        drawLabel(context, "customloottables.maps.decoration", rowY(1) + 6);
+        drawLabel(context, "customloottables.maps.zoom", rowY(2) + 6);
+        drawLabel(context, "customloottables.maps.radius", rowY(3) + 6);
         if (!error.isBlank()) context .drawCenteredString(font, error,
-                width / 2, panelY() + PANEL_H - 47, 0xFFFF5555);
+                width / 2, height - 36, 0xFFFF5555);
     }
 
     private void drawLabel(GuiGraphics context, String key, int y) {
