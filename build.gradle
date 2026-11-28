@@ -1,0 +1,92 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.1.39'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.mod_id }
+
+repositories { mavenCentral() }
+
+// Opt-in checks run inside a real Minecraft server. They are excluded from
+// every distributable JAR, including when this development flag is enabled.
+if (project.hasProperty('basicValidation')) {
+    sourceSets.main.java.srcDir 'validation/src/main/java'
+}
+
+runs {
+    configureEach {
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        systemProperty 'forge.logging.console.level', 'info'
+        workingDirectory project.layout.projectDirectory.dir('run').dir(name)
+        modSource project.sourceSets.main
+    }
+    client { }
+    server { argument '--nogui' }
+}
+
+configurations { runtimeClasspath.extendsFrom localRuntime }
+
+dependencies {
+    implementation "net.neoforged:neoforge:${project.neo_version}"
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    systemProperty 'customloottables.testConfigDir', layout.buildDirectory.dir('test-config').get().asFile.absolutePath
+}
+
+processResources {
+    inputs.properties(version: project.version,
+            minecraft_version_range: project.minecraft_version_range,
+            neo_version: project.neo_version,
+            loader_version_range: project.loader_version_range)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand 'version': project.version,
+                'minecraft_version_range': project.minecraft_version_range,
+                'neo_version': project.neo_version,
+                'loader_version_range': project.loader_version_range
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+// NeoGradle otherwise starts the dedicated server with Gradle's closed input
+// stream. Keep the visible run-local-test terminal interactive so commands
+// such as `stop` reach the Minecraft server console.
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runServer') {
+        standardInput = System.in
+    }
+    if (name == 'runClient') {
+        jvmArgs '-Xmx4G', '-XX:StackShadowPages=32'
+    }
+}
+
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+
+jar {
+    exclude 'fr/zazac1/customloottables/validation/**'
+    manifest { attributes(['MixinConfigs': 'customloottables.mixins.json']) }
+    from('LICENSE') { rename { "${it}_${project.mod_id}" } }
+}
+
+publishing { publications { mavenJava(MavenPublication) { artifact jar } } }
+
+
+// Isolated, opt-in dedicated-server regression for Minecraft 26.3 registry changes.
+if (project.hasProperty('basicValidation')) {
+    runs.server {
+        workingDirectory project.layout.buildDirectory.dir('runtime-validation')
+        systemProperty 'customloottables.runtimeValidation', 'true'
+        systemProperty 'customloottables.testConfigDir', project.layout.buildDirectory.dir('runtime-validation/config').get().asFile.absolutePath
+    }
+}
