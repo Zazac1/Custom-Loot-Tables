@@ -43,7 +43,7 @@ public final class RuntimeLootGameTests {
         AtomicReference<CompletableFuture<Void>> reload = new AtomicReference<>();
         helper.startSequence()
                 .thenExecute(() -> {
-                    helper.setBiome(net.minecraft.world.level.biome.Biomes.PLAINS);
+                    preparePlainsFixture(helper);
                     seedRuntimeConfiguration();
                     reload.set(reload(server));
                 })
@@ -62,7 +62,25 @@ public final class RuntimeLootGameTests {
                 .thenSucceed();
     }
 
+    private static void preparePlainsFixture(GameTestHelper helper) {
+        // Biome lookup samples neighboring quart cells. Fill a bounded region around the
+        // loot origin independently of the template size and randomized test placement.
+        BlockPos origin = helper.absolutePos(new BlockPos(0, 1, 0));
+        BlockPos low = origin.offset(-8, -8, -8);
+        BlockPos high = origin.offset(8, 8, 8);
+        for (int x = Math.floorDiv(low.getX(), 16); x <= Math.floorDiv(high.getX(), 16); x++) {
+            for (int z = Math.floorDiv(low.getZ(), 16); z <= Math.floorDiv(high.getZ(), 16); z++) {
+                helper.getLevel().getChunkAt(new BlockPos(x * 16, origin.getY(), z * 16));
+            }
+        }
+        var result = net.minecraft.server.commands.FillBiomeCommand.fill(helper.getLevel(), low, high,
+                helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME)
+                        .getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS));
+        assertLoot(helper, result.right().isEmpty(), "Could not prepare the plains fixture: " + result.right());
+    }
+
     private static void assertReloadCompleted(GameTestHelper helper, CompletableFuture<Void> reload) {
+        assertLoot(helper, reload != null, "The fixture must be prepared before starting the loot reload");
         assertLoot(helper, reload.isDone(), "Waiting for loot resources to finish reloading");
         reload.join();
     }
@@ -132,12 +150,16 @@ public final class RuntimeLootGameTests {
 
         LootTableDefinition enchanted = table("enchantment_target", "replace", true);
         LootEntryDefinition sword = entry(Items.DIAMOND_SWORD, 1, "[]");
+        sword.stack_data = "{\"id\":\"minecraft:diamond_sword\",\"count\":1,\"components\":{\"minecraft:damage\":7,\"minecraft:custom_name\":\"Custom Sword\",\"minecraft:custom_data\":{\"marker\":9},\"minecraft:enchantments\":{\"minecraft:unbreaking\":2}}}";
+        sword.raw_json = "{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond_sword\",\"functions\":[{\"function\":\"minecraft:set_custom_data\",\"tag\":\"{PreservedFunction:5}\"}]}";
         EnchantmentDefinition sharpness = new EnchantmentDefinition();
         sharpness.enchantment_id = "minecraft:sharpness";
         sharpness.chance = 100.0D;
         sharpness.level_weights = List.of(0, 0, 1);
         sword.enchantments.add(sharpness);
-        enchanted.pools.add(pool(sword));
+        LootPoolDefinition preservedEnchantmentPool = pool(sword);
+        preservedEnchantmentPool.raw_json = "{\"rolls\":1,\"entries\":[]}";
+        enchanted.pools.add(preservedEnchantmentPool);
         world.loot_tables.add(enchanted);
 
         LootTableDefinition nested = table("nested_target", "replace", true);
@@ -196,11 +218,20 @@ public final class RuntimeLootGameTests {
 
     private static void assertConfiguredLoot(GameTestHelper helper, MinecraftServer server) {
         BlockPos origin = helper.absolutePos(new BlockPos(0, 1, 0));
+        assertLoot(helper, helper.getLevel().getBiome(origin).is(net.minecraft.world.level.biome.Biomes.PLAINS),
+                "The biome fixture must contain plains at the loot origin");
         List<ItemStack> append = generate(server, "append_target", origin);
         assertLoot(helper, count(append, Items.DIRT) == 1, "Append must preserve the original pool");
         assertLoot(helper, count(append, Items.DIAMOND) == 2, "Append must add the configured count");
         assertLoot(helper, count(append, Items.GOLD_INGOT) == 1,
                 "The custom biome condition must pass in the GameTest plains biome");
+        for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++) {
+            BlockPos sample = origin.offset(x, 0, z);
+            assertLoot(helper, helper.getLevel().getBiome(sample).is(net.minecraft.world.level.biome.Biomes.PLAINS),
+                    "The plains fixture must cover every quart-cell alignment");
+            assertLoot(helper, count(generate(server, "append_target", sample), Items.GOLD_INGOT) == 1,
+                    "The biome condition must work at every quart-cell alignment");
+        }
         assertLoot(helper, count(append, Items.EMERALD) == 0, "A zero random chance must reject the entry");
         assertLoot(helper, count(append, Items.IRON_INGOT) == 0,
                 "A Nether dimension condition must reject an Overworld origin");
@@ -245,6 +276,13 @@ public final class RuntimeLootGameTests {
                 .getOrThrow(Enchantments.SHARPNESS);
         assertLoot(helper, EnchantmentHelper.getItemEnchantmentLevel(sharpness, sword) == 3,
                 "A 100% weighted enchantment must apply the selected level");
+        var unbreaking = server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.UNBREAKING);
+        var customData = sword.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
+        assertLoot(helper, sword.getDamageValue() == 7 && "Custom Sword".equals(sword.getHoverName().getString())
+                && customData.getIntOr("marker", -1) == 9 && customData.getIntOr("PreservedFunction", -1) == 5
+                && EnchantmentHelper.getItemEnchantmentLevel(unbreaking, sword) == 2,
+                "Custom stack data, source functions and original enchantments must survive preserved-pool editing");
 
         assertLoot(helper, count(generate(server, "nested_target", origin), Items.APPLE) == 2,
                 "Preserved nested loot-table entries must execute their referenced table");
