@@ -2,6 +2,8 @@
 
 ## 1.2.6+1.21.1
 
+- Preserve composed sequence functions when exporting to Minecraft 26.3, while still converting sequence loot entries correctly.
+
 - Preserve legacy table roll counts in the runtime pool provider and exported datapack.
 
 - Matched the latest Fabric 26.2 safeguards: recover a missing primary file from backups, preserve newer-format configurations during both load and save, and leave unrelated files in the history directory untouched.
