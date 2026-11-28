@@ -3,7 +3,7 @@
   "package": "fr.zazac1.customloottables.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["LootTableAccessor", "LootTableObservationMixin"],
-  "client": ["client.GameMenuScreenMixin", "client.ChatInputSuggestorAccessor"],
+  "client": ["client.GameMenuScreenMixin", "client.TitleScreenMixin", "client.ChatInputSuggestorAccessor"],
   "injectors": { "defaultRequire": 1 }
 }
 
