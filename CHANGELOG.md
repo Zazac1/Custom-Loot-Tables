@@ -2,6 +2,8 @@
 
 ## 1.2.6+1.21.1
 
+- Preserve legacy table roll counts in the runtime pool provider and exported datapack.
+
 - Matched the latest Fabric 26.2 safeguards: recover a missing primary file from backups, preserve newer-format configurations during both load and save, and leave unrelated files in the history directory untouched.
 - Backup recovery preserves current world names and does not reattach older bulk exclusions to an existing customized table.
 - Reject unrelated JSON, empty or incompatible share-file envelopes, fractional share versions and newer embedded configuration formats.
