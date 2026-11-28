@@ -130,12 +130,16 @@ public final class RuntimeLootGameTests implements FabricGameTest {
 
         LootTableDefinition enchanted = table("enchantment_target", "replace", true);
         LootEntryDefinition sword = entry(Items.DIAMOND_SWORD, 1, "[]");
+        sword.stack_data = "{id:\"minecraft:diamond_sword\",Count:1b,tag:{Damage:7,marker:9,display:{Name:'{\"text\":\"Custom Sword\"}'},Enchantments:[{id:\"minecraft:unbreaking\",lvl:2s}]}}";
+        sword.raw_json = "{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond_sword\",\"functions\":[{\"function\":\"minecraft:set_nbt\",\"tag\":\"{PreservedFunction:5}\"}]}";
         EnchantmentDefinition sharpness = new EnchantmentDefinition();
         sharpness.enchantment_id = "minecraft:sharpness";
         sharpness.chance = 100.0D;
         sharpness.level_weights = List.of(0, 0, 1);
         sword.enchantments.add(sharpness);
-        enchanted.pools.add(pool(sword));
+        LootPoolDefinition preservedEnchantmentPool = pool(sword);
+        preservedEnchantmentPool.raw_json = "{\"rolls\":1,\"entries\":[]}";
+        enchanted.pools.add(preservedEnchantmentPool);
         world.loot_tables.add(enchanted);
 
         LootTableDefinition nested = table("nested_target", "replace", true);
@@ -241,6 +245,10 @@ public final class RuntimeLootGameTests implements FabricGameTest {
                 .filter(stack -> stack.is(Items.DIAMOND_SWORD)).findFirst().orElseThrow();
         assertLoot(helper, EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SHARPNESS, sword) == 3,
                 "A 100% weighted enchantment must apply the selected level");
+        assertLoot(helper, sword.getDamageValue() == 7 && "Custom Sword".equals(sword.getHoverName().getString())
+                && sword.getTag().getInt("marker") == 9 && sword.getTag().getInt("PreservedFunction") == 5
+                && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.UNBREAKING, sword) == 2,
+                "Custom stack data, source functions and original enchantments must survive preserved-pool editing");
 
         assertLoot(helper, count(generate(server, "nested_target", origin), Items.APPLE) == 2,
                 "Preserved nested loot-table entries must execute their referenced table");

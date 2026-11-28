@@ -127,6 +127,7 @@ public final class LootTableInjector {
             entry.addProperty("type", "minecraft:item");
             entry.addProperty("name", definition.item_id);
             entry.addProperty("weight", definition.weight);
+            applyCustomStackData(entry, definition);
             updateCountFunction(entry, definition.min_count, definition.max_count);
             updateWeightedEnchantmentsFunction(entry, definition.enchantments,
                     definition.disable_vanilla_enchantments);
@@ -135,6 +136,19 @@ public final class LootTableInjector {
         entry.addProperty("weight", definition.weight);
         if (definition.conditions_modified) replaceArray(entry, "conditions", definition.conditions_json);
         return entry;
+    }
+
+    private static void applyCustomStackData(JsonObject entry, LootEntryDefinition definition) {
+        if (definition.stack_data == null || definition.stack_data.trim().isEmpty()) return;
+        net.minecraft.world.item.ItemStack stack = decodeStack(definition);
+        if (stack.isEmpty() || !stack.hasTag()) return;
+        JsonObject nbt = new JsonObject();
+        nbt.addProperty("function", "minecraft:set_nbt");
+        nbt.addProperty("tag", stack.getTag().toString());
+        JsonArray functions = new JsonArray(); functions.add(nbt);
+        if (entry.has("functions") && entry.get("functions").isJsonArray())
+            for (JsonElement function : entry.getAsJsonArray("functions")) functions.add(function);
+        entry.add("functions", functions);
     }
 
     private static void replaceArray(JsonObject target, String key, String json) {
