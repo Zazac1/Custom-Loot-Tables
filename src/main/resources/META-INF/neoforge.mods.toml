@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="MIT"
+
+[[mods]]
+modId="customloottables"
+version="${version}"
+displayName="Custom Loot Tables"
+authors="zazac1"
+description='''Create, edit, preview and assign custom loot tables globally or per world.'''
+logoFile="assets/customloottables/icon.png"
+
+[[mixins]]
+config="customloottables.mixins.json"
+
+[[dependencies.customloottables]]
+modId="neoforge"
+type="required"
+versionRange="[${neo_version},)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.customloottables]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
