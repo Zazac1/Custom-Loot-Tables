@@ -1,0 +1,53 @@
+{
+  "variant": "Fabric_26.2",
+  "version": "1.2.6+26.2",
+  "status": "PASS",
+  "verified_at": "2026-11-28T19:57:05.905418+00:00",
+  "source_sha256": "80b44234eadef474a9369994902aaf4e7fa0e2274cdc2c46ea7a8ca3216585fc",
+  "artifact_sha256": "127c3d729225740103fab398d7acaa6ef9a92ca5c2daa66a017f3383e6858c66",
+  "unit_tests": {
+    "tests": 146,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_client_checks": [
+    {
+      "case": "recipes",
+      "status": "PASS",
+      "marker": "[20:22:41] [customloottables-title-button-validation/INFO] (Minecraft) [STDOUT]: CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=false; native widgets, correct separation, editor target selection and return",
+      "log_sha256": "8e2da3c9542035284f35014c63ff4a4cdcf5fdfa410247e418acad44d1965b33"
+    },
+    {
+      "case": "alone",
+      "status": "PASS",
+      "marker": "[20:18:22] [customloottables-title-button-validation/INFO] (Minecraft) [STDOUT]: CLT_TITLE_BUTTON_PASS: recipe=false, modmenu=false; native widgets, correct separation, editor target selection and return",
+      "log_sha256": "fd4a87d8871b92030c7a37022140b7e528045294e34c7f659bfbee426ed31e00"
+    },
+    {
+      "case": "modmenu",
+      "status": "PASS",
+      "marker": "[20:23:14] [customloottables-title-button-validation/INFO] (Minecraft) [STDOUT]: CLT_TITLE_BUTTON_PASS: recipe=false, modmenu=true; native widgets, correct separation, editor target selection and return",
+      "log_sha256": "3afa839b82c255d34711c71c082e24d89731ec85341c7e24122c3a109ebefc09"
+    },
+    {
+      "case": "recipes-modmenu",
+      "status": "PASS",
+      "marker": "[20:23:44] [customloottables-title-button-validation/INFO] (Minecraft) [STDOUT]: CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=true; native widgets, correct separation, editor target selection and return",
+      "log_sha256": "885226906b4314b80147b6939849a64c4052a3f55188ccd8d6d2bf0c5f54b7e7"
+    }
+  ],
+  "custom_recipe_version": "1.5.3+26.2",
+  "custom_recipe_artifact_sha256": "055c0ad46f4b44aa3d00fb04cecef7c972e44d2109862c0c607eb4e39195dc94",
+  "native_recipe_dependencies": [],
+  "layout": {
+    "x_from_right": 28,
+    "button_size": 20,
+    "bottom_without_recipe": 40,
+    "bottom_with_recipe": 64,
+    "gap": 4,
+    "hidden_with_modmenu": true
+  },
+  "pause_menu_unchanged": true,
+  "validation_helpers_excluded": true
+}
