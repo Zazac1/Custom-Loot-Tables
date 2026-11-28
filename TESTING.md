@@ -85,3 +85,6 @@ The same regression now verifies that a legacy table with five rolls retains fiv
 The workspace audit is recorded in `validation/results/functional-parity-audit.md` at the multi-version workspace root. Multiplayer permission interactions, native chooser cancellation/focus and every screen/GUI scale still require in-game review.
 
 The export regressions also distinguish a sequence function from a sequence loot entry when converting to the 26.3 modifier schema.
+
+
+The pre-world resource regressions use the actual loot_tables and tags/items folders for this Minecraft version, including arbitrary tables, directory/archive origins, nested source tables and item-tag previews.

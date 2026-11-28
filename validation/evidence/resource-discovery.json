@@ -1,0 +1,23 @@
+{
+  "variant": "Fabric_1.20.1",
+  "version": "1.2.6+1.20.1",
+  "status": "PASS",
+  "verified_at": "2026-11-28T19:05:47.120818+00:00",
+  "unit_tests": {
+    "tests": 157,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "artifact_sha256": "c47f45942709e58cdbbd965e0cf79a07bb6e606a446f804a708dcb262ba1ee9f",
+  "production_fixtures_excluded": true,
+  "build_command": "gradlew build",
+  "native_data_paths": [
+    "loot_tables",
+    "tags/items"
+  ],
+  "native_client": {
+    "status": "NOT_RUN_FOR_THIS_FIX",
+    "scope": "Directory/archive and nested/tag preview regressions run by the full unit suite."
+  }
+}

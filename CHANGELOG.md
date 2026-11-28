@@ -2,6 +2,9 @@
 
 ## 1.2.6+1.20.1
 
+- Use the native loot_tables and tags/items folders for pre-world discovery and previews; verify arbitrary tables, nested sources and item tags from directories and archives.
+
+
 - Preserve composed sequence functions when exporting to Minecraft 26.3, while still converting sequence loot entries correctly.
 
 - Preserve legacy table roll counts in the runtime pool provider and exported datapack.
