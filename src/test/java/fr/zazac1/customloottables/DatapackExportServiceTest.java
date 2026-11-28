@@ -18,6 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class DatapackExportServiceTest {
+    @org.junit.jupiter.api.BeforeAll
+    static void initializeMinecraftRegistries() { MinecraftTestBootstrap.initialize(); }
     @TempDir Path temporaryDirectory;
 
     @Test
@@ -117,5 +119,33 @@ final class DatapackExportServiceTest {
         table.pools.add(pool);
         return table;
     }
+
+    @Test
+    void exportToTwentySixThreeKeepsSequenceFunctionChildren() {
+        LootTableDefinition table = replaceTable("minecraft:chests/sequence", "minecraft:iron_ore", 1, 1);
+        table.effectivePools().get(0).entries.get(0).raw_json = "{\"type\":\"minecraft:item\",\"name\":\"minecraft:iron_ore\",\"functions\":[{\"function\":\"minecraft:sequence\",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":4}]}]}";
+        DatapackExportService.Analysis analysis = DatapackExportService.analyze(java.util.Arrays.asList(table), DatapackExportService.profile("26.3"));
+        assertEquals(1, analysis.exportableCount());
+        JsonObject sequence = analysis.tables().get(0).json().getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject().getAsJsonArray("modifier").get(0).getAsJsonObject();
+        assertEquals("minecraft:sequence", sequence.get("type").getAsString());
+        assertTrue(sequence.has("functions"), "A sequence function must keep its function list");
+        assertFalse(sequence.has("modifier"));
+        assertEquals("minecraft:set_count", sequence.getAsJsonArray("functions").get(0).getAsJsonObject().get("type").getAsString());
+    }
+
+    @Test
+    void sequenceLootEntriesStillConvertTheirAttachedFunctionsToModifiers() {
+        LootTableDefinition table = replaceTable("minecraft:chests/sequence_entry", "minecraft:iron_ore", 1, 1);
+        LootEntryDefinition entry = table.effectivePools().get(0).entries.get(0);
+        entry.entry_type = "sequence";
+        entry.raw_json = "{\"type\":\"minecraft:sequence\",\"children\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:iron_ore\"}],\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":4}]}";
+        DatapackExportService.Analysis analysis = DatapackExportService.analyze(java.util.Arrays.asList(table), DatapackExportService.profile("26.3"));
+        assertEquals(1, analysis.exportableCount());
+        JsonObject exported = analysis.tables().get(0).json().getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject();
+        assertTrue(exported.has("children"));
+        assertTrue(exported.has("modifier"));
+        assertFalse(exported.has("functions"));
+    }
+
 }
 
