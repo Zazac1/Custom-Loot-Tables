@@ -73,17 +73,17 @@ final class ClientLootTablePreviewLoader {
 
     private static boolean isPreviewResource(String path) {
         return path.startsWith("data/") && path.endsWith(".json")
-                && (path.contains("/loot_table/") || path.contains("/tags/item/"));
+                && (path.contains("/loot_tables/") || path.contains("/tags/items/"));
     }
 
     static Optional<String> lootTableIdFromResourcePath(String path) {
         if (path == null) return Optional.empty();
         String normalized = path.replace('\\', '/');
         String[] parts = normalized.split("/");
-        if (parts.length < 4 || !"data".equals(parts[0]) || !"loot_table".equals(parts[2])
+        if (parts.length < 4 || !"data".equals(parts[0]) || !"loot_tables".equals(parts[2])
                 || !normalized.endsWith(".json")) return Optional.empty();
         String namespace = parts[1];
-        int prefixLength = "data/".length() + namespace.length() + "/loot_table/".length();
+        int prefixLength = "data/".length() + namespace.length() + "/loot_tables/".length();
         String tablePath = normalized.substring(prefixLength, normalized.length() - ".json".length());
         ResourceLocation id = ResourceLocation.tryParse(namespace + ":" + tablePath);
         return id == null ? Optional.empty() : Optional.of(id.toString());
@@ -91,8 +91,8 @@ final class ClientLootTablePreviewLoader {
 
     private static LootTablePreviewParser.ResourceReader resourceReader() {
         return new LootTablePreviewParser.ResourceReader() {
-            @Override public Optional<String> lootTable(String tableId) { return read(tableId, "loot_table"); }
-            @Override public Optional<String> itemTag(String tagId) { return read(tagId, "tags/item"); }
+            @Override public Optional<String> lootTable(String tableId) { return read(tableId, "loot_tables"); }
+            @Override public Optional<String> itemTag(String tagId) { return read(tagId, "tags/items"); }
             @Override public List<String> enchantmentOptions(String selector, String itemId,
                                                               boolean onlyCompatible) {
                 return EnchantmentEditorScreen.lootFunctionEnchantments(selector, itemId, onlyCompatible);
@@ -158,7 +158,9 @@ final class ClientLootTablePreviewLoader {
         if (resourcesCollected) return;
         synchronized (ClientLootTablePreviewLoader.class) {
             if (resourcesCollected) return;
-            for (var modFile : ModList.get().getModFiles()) {
+            ModList mods = ModList.get();
+            if (mods == null) return;
+            for (var modFile : mods.getModFiles()) {
                 try {
                     Path path = modFile.getFile().getFilePath().toAbsolutePath().normalize();
                     indexOrigin(path);

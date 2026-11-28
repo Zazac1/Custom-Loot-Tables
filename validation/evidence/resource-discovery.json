@@ -1,0 +1,23 @@
+{
+  "variant": "Forge_1.18.2",
+  "version": "1.2.6+1.18.2",
+  "status": "PASS",
+  "verified_at": "2026-11-28T19:05:47.137263+00:00",
+  "unit_tests": {
+    "tests": 134,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "artifact_sha256": "dcf335dc5310f92068ef6688baa09367ae7956c40616e997ff752898369c6af1",
+  "production_fixtures_excluded": true,
+  "build_command": "gradlew build",
+  "native_data_paths": [
+    "loot_tables",
+    "tags/items"
+  ],
+  "native_client": {
+    "status": "NOT_RUN_FOR_THIS_FIX",
+    "scope": "Directory/archive and nested/tag preview regressions run by the full unit suite."
+  }
+}
