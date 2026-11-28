@@ -2,6 +2,11 @@
 
 ## 1.2.6+26.1.2
 
+- Preserve custom-item NBT/components, original enchantments and source functions when editing existing pools.
+
+- Keep every condition field accessible through pagination on compact windows; fit bulk actions, map settings and enchantment weights within the screen.
+- Avoid an invalid clipping area when table-ID autocomplete has no suggestions.
+
 - Add a main-menu logo shortcut when Mod Menu is absent; stack it 24 pixels above Custom Recipe when both mods are installed.
 
 - Start the existing item-palette preload before resource previews; modern item components are prepared before a world is connected.
