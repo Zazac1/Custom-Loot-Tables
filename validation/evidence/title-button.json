@@ -1,0 +1,42 @@
+{
+  "variant": "NeoForge_26.1.2",
+  "version": "1.2.6+26.1.2",
+  "status": "PASS",
+  "verified_at": "2026-11-28T20:03:54.536719+00:00",
+  "source_sha256": "9d3c5d799c6dd87a6c542b3c66a5ef2d0aac24a14dcb38af63b428208c606ac9",
+  "artifact_sha256": "811570afe5848a6ffca47976c387236e8233368d3a9a397a92acd84c0784997a",
+  "unit_tests": {
+    "tests": 152,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_client_checks": [
+    {
+      "case": "recipes",
+      "status": "PASS",
+      "marker": "CLT_TITLE_BUTTON_PASS: recipe=true, modmenu=false; native widgets, correct separation, editor target selection and return",
+      "log_sha256": "3a2b5b3ad75c7d3594bd7405922dba32682356b9c1c55dcecf459ddf58ed024a"
+    }
+  ],
+  "custom_recipe_version": "1.5.3+26.1.2",
+  "custom_recipe_artifact_sha256": "5542fc44c82b2d301ab8afddda2902b7ace381a923f40553da7f20958e6c1c47",
+  "native_recipe_dependencies": [],
+  "layout": {
+    "x_from_right": 28,
+    "button_size": 20,
+    "bottom_without_recipe": 40,
+    "bottom_with_recipe": 64,
+    "gap": 4,
+    "hidden_with_modmenu": true
+  },
+  "pause_menu_unchanged": true,
+  "validation_helpers_excluded": true,
+  "formatting_after_native_validation": {
+    "change": "Removed blank lines after the closing class brace; exact compiled class is unchanged.",
+    "validated_source_sha256": "bb4969d2e958baf2da96b5fdc381c1cc6db228b83b8d833667f651998adec4b5",
+    "normalized_source_sha256": "9d3c5d799c6dd87a6c542b3c66a5ef2d0aac24a14dcb38af63b428208c606ac9",
+    "removed_newlines": 2,
+    "validated_class_sha256": "4f6855e2ff37f5918391d80fc1f7b36a09fe76c3164bc32ac0e72fc1c02c19b9"
+  }
+}
