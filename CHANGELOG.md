@@ -2,6 +2,8 @@
 
 ## 1.2.6+26.2
 
+- Preserve legacy table roll counts in the runtime pool provider and exported datapack.
+
 - Release the validated Fabric 26.2 reference build alongside Fabric 1.21.1 with the same latest configuration-safety fixes.
 - Verified 143 unit tests, both dedicated-server GameTests and the client editor GameTest.
 

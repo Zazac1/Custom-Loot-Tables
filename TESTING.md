@@ -78,3 +78,9 @@ perform every item below in both full-screen and a small bordered window.
 - Restart the server and confirm the saved loot behaviour remains active.
 
 A port is accepted only when the automatic suite passes and this manual review is completed.
+
+## Post-port behavioural audit (1.2.6)
+
+The same regression now verifies that a legacy table with five rolls retains five rolls in its effective pool and exported datapack. Bulk-state, bulk-editing, map parsing and configuration-share/export tests use the reference behaviour contracts. The disk-safety tests remain part of every build.
+
+The workspace audit is recorded in `validation/results/functional-parity-audit.md` at the multi-version workspace root. Multiplayer permission interactions, native chooser cancellation/focus and every screen/GUI scale still require in-game review.
