@@ -83,12 +83,13 @@ final class EnchantmentEditorScreen extends StyledScreen {
     private int listTop() { return TOP + 58; }
     private int availableBottom() { return bottom() - 18; }
     private int visibleAvailable() { return Math.max(1, (availableBottom() - listTop()) / ROW); }
-    private int selectedListRows() { return Math.max(2, Math.min(6, (bottom() - listTop()) / 3 / ROW)); }
+    private int selectedListRows() { return Math.max(1, Math.min(6, (bottom() - listTop() - 88) / ROW)); }
     private int detailsY() { return listTop() + selectedListRows() * ROW + 16; }
     private int chanceY() { return detailsY() + 26; }
     private int visibleLevels() { return Math.max(1, (bottom() - chanceY() - 34) / 24); }
     private int availableScrollbarX() { return leftX() + panelW() - 14; }
     private int selectedScrollbarX() { return rightX() + panelW() - 14; }
+    private int levelFieldX() { return rightX() + (panelW() < 170 ? 90 : 110); }
     private int levelScrollbarX() { return rightX() + panelW() - 14; }
     private int availableMaxScroll() { return Math.max(0, filtered().size() - visibleAvailable()); }
     private int selectedMaxScroll() { return Math.max(0, working.size() - selectedListRows()); }
@@ -129,9 +130,9 @@ final class EnchantmentEditorScreen extends StyledScreen {
             ensureWeights(definition, Math.max(1, levels));
             int end = Math.min(levels, levelScroll + visibleLevels());
             for (int level = levelScroll; level < end; level++) {
-                EditBox field = integerField(rightX() + 110,
+                EditBox field = integerField(levelFieldX(),
                         chanceY() + 28 + (level - levelScroll) * 24,
-                        Math.max(36, panelW() - 132), definition.level_weights.get(level));
+                        Math.max(16, levelScrollbarX() - levelFieldX() - 6), definition.level_weights.get(level));
                 levelFields.add(field);
             }
             addRenderableWidget(Button.builder(Component.translatable("customloottables.enchantments.remove"),

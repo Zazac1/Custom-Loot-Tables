@@ -1026,6 +1026,7 @@ final class LootTableEditorScreen extends StyledScreen {
     private void drawTableIdSuggestions(GuiGraphics context, int mouseX, int mouseY) {
         if (!tableIdListOpen()) return;
         List<String> ids = currentTableIdSuggestions();
+        if (ids.isEmpty()) return;
         tableIdScroll = Math.min(tableIdScroll, Math.max(0, ids.size() - visibleTableIds()));
         tableIdSelection = Math.min(tableIdSelection, ids.size() - 1);
         int x = tableIdListX();
