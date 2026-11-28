@@ -2,6 +2,8 @@
 
 ## 1.2.6+1.21.8
 
+- Preserve composed sequence functions when exporting to Minecraft 26.3, while still converting sequence loot entries correctly.
+
 - Preserve legacy table roll counts in the runtime pool provider and exported datapack.
 
 - Ported the validated 1.2.6 configuration safeguards: transactional saves, independent recovery mirrors, legacy backups, rotating history and recovery of missing or unreadable primary files.
