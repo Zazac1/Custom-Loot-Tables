@@ -81,6 +81,7 @@ final class LootConditionsEditorScreen extends StyledScreen {
     private EditBox fieldB;
     private EditBox fieldC;
     private EditBox fieldD;
+    private int formPage;
     private Button roleButton;
     private final Map<EditBox, List<String>> autocompleteSources = new IdentityHashMap<>();
     private final Map<EditBox, CommandSuggestions> autocompleteSuggestors = new IdentityHashMap<>();
@@ -108,7 +109,7 @@ final class LootConditionsEditorScreen extends StyledScreen {
 
     private int leftX() { return PAD; }
     private int gap() { return 10; }
-    private int leftW() { return Math.max(210, (width - PAD * 2 - gap()) * 3 / 5); }
+    private int leftW() { return Math.max(145, (width - PAD * 2 - gap()) * 3 / 5); }
     private int rightX() { return leftX() + leftW() + gap(); }
     private int rightW() { return width - rightX() - PAD; }
     private int bottom() { return height - 24; }
@@ -118,15 +119,24 @@ final class LootConditionsEditorScreen extends StyledScreen {
     private int visibleRows() { return Math.max(1, (conditionListBottom() - listY()) / ROW_H); }
     private int maxScroll() { return Math.max(0, conditions.size() - visibleRows()); }
     private int catalogueVisibleRows() {
-        return Math.max(4, Math.min(9, Math.max(4, (listBottom() - listY() - 190) / CATALOGUE_ROW_H)));
+        return Math.max(1, Math.min(9, (listBottom() - listY() - 190) / CATALOGUE_ROW_H));
     }
     private int catalogueMaxScroll() { return Math.max(0, Preset.values().length - catalogueVisibleRows()); }
     private int catalogueBottom() { return listY() + catalogueVisibleRows() * CATALOGUE_ROW_H; }
     private int catalogueScrollbarX() { return rightX() + rightW() - 16; }
     private int formY() { return catalogueBottom() + 8; }
+    private int visibleFormRows() { return Math.max(1, (bottom() - formY() - 50) / 34); }
+    private boolean formRowVisible(int row) { return row >= formPage * visibleFormRows() && row < (formPage + 1) * visibleFormRows(); }
+    private int formRowY(int row) { return formY() + Math.max(0, row - formPage * visibleFormRows()) * 34; }
+    private void changeFormPage(int direction) {
+        syncPresetValues();
+        formPage = Math.max(0, Math.min((Math.max(1, formRows()) - 1) / visibleFormRows(), formPage + direction));
+        rebuildWidgets();
+    }
 
     @Override
     protected void init() {
+        formPage = Math.min(formPage, (Math.max(1, formRows()) - 1) / visibleFormRows());
         fieldA = fieldB = fieldC = fieldD = null;
         roleButton = null;
         autocompleteSources.clear();
@@ -147,7 +157,7 @@ final class LootConditionsEditorScreen extends StyledScreen {
                     };
                     button.setMessage(roleText());
                 }).tooltip(Tooltip.create(Component.translatable("customloottables.conditions.entity_role_help")))
-                         .bounds(rightX() + 6, formY() + 45, rightW() - 12, 20).build();
+                         .bounds(rightX() + 6, formRowY(1) + 11, rightW() - 12, 20).build();
                 addRenderableWidget(roleButton);
             }
             case DAMAGE_TAG -> fieldA = autocompleteField(0, damageTag,
@@ -184,7 +194,16 @@ final class LootConditionsEditorScreen extends StyledScreen {
             default -> { }
         }
 
-        int addY = formY() + formRows() * 34 + 4;
+        if (roleButton != null) { roleButton.visible = formRowVisible(1); roleButton.active = roleButton.visible; }
+        int addY = formY() + Math.min(formRows(), visibleFormRows()) * 34 + 4;
+        if (formRows() > visibleFormRows()) {
+            int pageY = addY;
+            Button previous = Button.builder(Component.literal("<"), button -> changeFormPage(-1)).bounds(rightX() + 6, pageY, 24, 16).build();
+            previous.active = formPage > 0; addRenderableWidget(previous);
+            Button next = Button.builder(Component.literal(">"), button -> changeFormPage(1)).bounds(rightX() + rightW() - 30, pageY, 24, 16).build();
+            next.active = (formPage + 1) * visibleFormRows() < formRows(); addRenderableWidget(next);
+            addY += 20;
+        }
         addRenderableWidget(Button.builder(addButtonText(), button -> addCondition())
                 .tooltip(Tooltip.create(Component.translatable("customloottables.conditions.preset_help." + preset.key)))
                  .bounds(rightX() + 6, addY, rightW() - 12, 20).build());
@@ -241,22 +260,26 @@ final class LootConditionsEditorScreen extends StyledScreen {
 
     private EditBox textField(int row, String value, int maxLength) {
         EditBox field = new EditBox(font, rightX() + 6,
-                formY() + row * 34 + 12, rightW() - 12, 20, Component.empty());
+                formRowY(row) + 12, rightW() - 12, 20, Component.empty());
         // Set the limit before the text: EditBox truncates immediately when
         // setText is called, so raising the limit afterwards cannot recover raw JSON.
         field.setMaxLength(maxLength);
         field .setValue(value);
         addRenderableWidget(field);
+        field.visible = formRowVisible(row);
+        field.active = field.visible;
         return field;
     }
 
     private EditBox decimalField(int row, String value) {
         EditBox field = new ValidatedEditBox(font, rightX() + 6,
-                formY() + row * 34 + 12, rightW() - 12, 20, Component.empty(),
+                formRowY(row) + 12, rightW() - 12, 20, Component.empty(),
                 text -> text.isEmpty() || text.matches("[0-9]*[.]?[0-9]*"));
         field.setMaxLength(256);
         field.setValue(value);
         addRenderableWidget(field);
+        field.visible = formRowVisible(row);
+        field.active = field.visible;
         return field;
     }
 
@@ -844,8 +867,9 @@ final class LootConditionsEditorScreen extends StyledScreen {
     }
 
     private void formLabel(GuiGraphics context, int row, String key) {
+        if (!formRowVisible(row)) return;
         context .drawString(font, Component.translatable(key), rightX() + 7,
-                formY() + row * 34, ScreenStyle.MUTED);
+                formRowY(row), ScreenStyle.MUTED);
     }
 
     @Override
@@ -870,6 +894,7 @@ final class LootConditionsEditorScreen extends StyledScreen {
                 // Clicking a configured condition on the left is the explicit edit path.
                 if (chosen == Preset.RAW_JSON && preset != Preset.RAW_JSON) selected = -1;
                 preset = chosen;
+                formPage = 0;
                 error = "";
                 rebuildWidgets();
                 return true;
