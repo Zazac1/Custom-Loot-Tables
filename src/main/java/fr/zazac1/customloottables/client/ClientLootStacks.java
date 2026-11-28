@@ -1,0 +1,161 @@
+package fr.zazac1.customloottables.client;
+
+import fr.zazac1.customloottables.CustomRecipeItemBridge;
+import fr.zazac1.customloottables.LootEntryDefinition;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.core.Registry;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.locale.Language;
+import net.minecraft.nbt.TagParser;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+
+final class ClientLootStacks {
+    private static volatile List<IndexedPaletteItem> paletteIndex = List.of();
+    private static volatile long paletteRevision = Long.MIN_VALUE;
+    private static boolean preloadStarted;
+
+    record PaletteItem(String itemId, String name, String stackData, String customName,
+                       String sourceReference, ItemStack stack, String entryType) {
+        PaletteItem(String itemId, String name, String stackData, String customName,
+                    String sourceReference, ItemStack stack) {
+            this(itemId, name, stackData, customName, sourceReference, stack, "item");
+        }
+
+        boolean isEmptyEntry() { return "empty".equals(entryType); }
+
+        String paletteLabel() {
+            if (isEmptyEntry()) return name;
+            return sourceReference == null || sourceReference.isBlank() ? itemId : sourceReference;
+        }
+
+        void copyTo(LootEntryDefinition entry) {
+            entry.item_id = itemId;
+            entry.stack_data = stackData;
+            entry.custom_item_name = customName;
+            entry.source_reference = sourceReference;
+            entry.entry_type = entryType;
+            if (isEmptyEntry()) {
+                entry.raw_json = "{\"type\":\"minecraft:empty\",\"weight\":1}";
+                entry.min_count = 0;
+                entry.max_count = 0;
+            }
+        }
+    }
+
+    static List<PaletteItem> palette(String query) {
+        String lowered = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+        List<IndexedPaletteItem> index = currentIndex();
+        if (lowered.isEmpty()) return index.stream().map(IndexedPaletteItem::item).toList();
+        return index.stream().filter(item -> item.searchable().contains(lowered))
+                .map(IndexedPaletteItem::item).toList();
+    }
+
+    static synchronized void preloadAtStartup(Minecraft minecraft) {
+        if (preloadStarted || !paletteIndex.isEmpty()) return;
+        preloadStarted = true;
+        long revision = sourceRevision();
+        CompletableFuture.supplyAsync(ClientLootStacks::buildIndex)
+                .thenAccept(index -> minecraft.execute(() -> publishIndex(revision, index)))
+                .exceptionally(error -> {
+                    minecraft.execute(() -> preloadStarted = false);
+                    return null;
+                });
+    }
+
+    private static List<IndexedPaletteItem> currentIndex() {
+        long revision = sourceRevision();
+        List<IndexedPaletteItem> index = paletteIndex;
+        if (!index.isEmpty() && revision == paletteRevision) return index;
+        index = buildIndex();
+        publishIndex(revision, index);
+        return index;
+    }
+
+    private static synchronized void publishIndex(long revision, List<IndexedPaletteItem> index) {
+        if (revision != sourceRevision()) {
+            preloadStarted = false;
+            return;
+        }
+        paletteIndex = List.copyOf(index);
+        paletteRevision = revision;
+        preloadStarted = false;
+    }
+
+    private static long sourceRevision() {
+        long contentRevision = CustomRecipeItemBridge.sourceRevision() * 31L + Registry.ITEM.size();
+        // Startup preloading can run before resource packs have installed the final
+        // Language instance. Include it in the cache key so untranslated item keys
+        // are discarded as soon as Minecraft publishes the loaded translations.
+        return contentRevision * 31L + System.identityHashCode(Language.getInstance());
+    }
+
+    private static List<IndexedPaletteItem> buildIndex() {
+        List<IndexedPaletteItem> result = new ArrayList<>();
+        String emptyName = Component.translatable("customloottables.entry.empty").getString();
+        PaletteItem empty = new PaletteItem("minecraft:empty", emptyName, "", "", "",
+                ItemStack.EMPTY, "empty");
+        result.add(indexed(empty, "empty vide aucun objet nothing no drop"));
+        for (CustomRecipeItemBridge.SavedItem saved : CustomRecipeItemBridge.load()) {
+            ItemStack stack = decode(saved.itemId(), saved.stackData());
+            result.add(indexed(new PaletteItem(saved.itemId(), saved.name(), saved.stackData(), saved.name(),
+                    saved.sourceReference(), stack), ""));
+        }
+        Registry.ITEM.keySet().stream().filter(id -> Registry.ITEM.get(id) != Items.AIR)
+                .sorted(Comparator.comparing(ResourceLocation::toString)).forEach(id -> {
+                    ItemStack stack = stack(id);
+                    String name = stack.isEmpty()
+                            ? Component.translatable(Registry.ITEM.get(id).getDescriptionId()).getString()
+                            : stack.getHoverName().getString();
+                    result.add(indexed(new PaletteItem(id.toString(), name, "", "", "", stack), ""));
+                });
+        return List.copyOf(result);
+    }
+
+    static ItemStack fromEntry(LootEntryDefinition entry) {
+        return entry == null ? ItemStack.EMPTY : decode(entry.item_id, entry.stack_data);
+    }
+
+    static ItemStack decode(String itemId, String stackData) {
+        if (stackData != null && !stackData.isBlank()) {
+            try {
+                ItemStack decoded = ItemStack.of(TagParser.parseTag(stackData));
+                if (!decoded.isEmpty()) return decoded;
+            } catch (Exception ignored) { }
+        }
+        ResourceLocation id = ResourceLocation.tryParse(itemId);
+        return stack(id);
+    }
+
+    static ItemStack stack(net.minecraft.world.item.Item item) {
+        return item == null ? ItemStack.EMPTY : stack(Registry.ITEM.getKey(item));
+    }
+
+    static ItemStack stack(ResourceLocation id) {
+        if (id == null || !Registry.ITEM.containsKey(id)) return ItemStack.EMPTY;
+        return new ItemStack(Registry.ITEM.get(id));
+    }
+
+    private static IndexedPaletteItem indexed(PaletteItem item, String aliases) {
+        String stackName = item.stack() == null || item.stack().isEmpty() ? "" : item.stack().getHoverName().getString();
+        String searchable = String.join(" ", item.sourceReference(), item.name(), item.itemId(), stackName, aliases)
+                .toLowerCase(Locale.ROOT);
+        return new IndexedPaletteItem(item, searchable);
+    }
+
+    private record IndexedPaletteItem(PaletteItem item, String searchable) { }
+
+    private ClientLootStacks() {}
+}
+
+
+
+
+

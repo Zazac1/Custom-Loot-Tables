@@ -1,0 +1,114 @@
+buildscript {
+    repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+    }
+}
+
+plugins {
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'maven-publish'
+}
+
+apply plugin: 'org.spongepowered.mixin'
+
+if (project.hasProperty('basicValidation')) { sourceSets.main.java.srcDir 'validation/src/main/java' }
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.mod_id }
+
+minecraft {
+    mappings channel: 'official', version: project.minecraft_version
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            // The manifest registers this for packaged builds; userdev runs
+            // need the config explicitly so client mixins are applied too.
+            arg '-mixin.config=customloottables.mixins.json'
+            mods { "${project.mod_id}" { source sourceSets.main } }
+        }
+        client { workingDirectory project.file('run/client') }
+        server { workingDirectory project.file('run/server'); args '--nogui' }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
+
+    // Generates the refmap that translates Mojang names in mixins to the
+    // obfuscated names present in a distributed Forge installation.
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    testImplementation platform('org.junit:junit-bom:5.10.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+}
+
+test { useJUnitPlatform() }
+
+mixin {
+    add sourceSets.main, 'customloottables.refmap.json'
+    config 'customloottables.mixins.json'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') { expand 'version': project.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+// ForgeGradle otherwise gives runServer an empty input stream: commands typed
+// in the development terminal never reach Minecraft's dedicated-server console.
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runServer') {
+        standardInput = System.in
+    }
+}
+
+// ForgeGradle exposes these tasks without descriptions.  Development tools
+// that read `gradlew tasks --all` use the standard "task - description"
+// format to discover launch targets, so advertise both targets explicitly.
+tasks.configureEach {
+    if (name == 'runClient') {
+        group = 'ForgeGradle runs'
+        description = 'Launches the Custom Loot Tables development client.'
+    } else if (name == 'runServer') {
+        group = 'ForgeGradle runs'
+        description = 'Launches the Custom Loot Tables development server.'
+    }
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(17) }
+
+jar {
+    exclude 'fr/zazac1/customloottables/validation/**'
+    manifest { attributes([
+        'Specification-Title': project.mod_id,
+        'Specification-Vendor': 'zazac1',
+        'Specification-Version': '1',
+        'Implementation-Title': project.name,
+        'Implementation-Version': project.jar.archiveVersion,
+        'Implementation-Vendor': 'zazac1',
+        'MixinConfigs': 'customloottables.mixins.json'
+    ]) }
+    from('LICENSE') { rename { "${it}_${project.mod_id}" } }
+}
+
+publishing {
+    publications { mavenJava(MavenPublication) { artifact jar } }
+    repositories { }
+}
+
+jar.finalizedBy('reobfJar')
+
