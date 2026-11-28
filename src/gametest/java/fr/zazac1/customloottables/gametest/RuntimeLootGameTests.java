@@ -127,12 +127,16 @@ public final class RuntimeLootGameTests {
 
         LootTableDefinition enchanted = table("enchantment_target", "replace", true);
         LootEntryDefinition sword = entry(Items.DIAMOND_SWORD, 1, "[]");
+        sword.stack_data = "{\"id\":\"minecraft:diamond_sword\",\"count\":1,\"components\":{\"minecraft:damage\":7,\"minecraft:custom_name\":\"Custom Sword\",\"minecraft:custom_data\":{\"marker\":9},\"minecraft:enchantments\":{\"minecraft:unbreaking\":2}}}";
+        sword.raw_json = "{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond_sword\",\"functions\":[{\"function\":\"minecraft:set_custom_data\",\"tag\":\"{PreservedFunction:5}\"}]}";
         EnchantmentDefinition sharpness = new EnchantmentDefinition();
         sharpness.enchantment_id = "minecraft:sharpness";
         sharpness.chance = 100.0D;
         sharpness.level_weights = List.of(0, 0, 1);
         sword.enchantments.add(sharpness);
-        enchanted.pools.add(pool(sword));
+        LootPoolDefinition preservedEnchantmentPool = pool(sword);
+        preservedEnchantmentPool.raw_json = "{\"rolls\":1,\"entries\":[]}";
+        enchanted.pools.add(preservedEnchantmentPool);
         world.loot_tables.add(enchanted);
 
         LootTableDefinition nested = table("nested_target", "replace", true);
@@ -240,6 +244,13 @@ public final class RuntimeLootGameTests {
                 .getOrThrow(Enchantments.SHARPNESS);
         assertLoot(helper, EnchantmentHelper.getItemEnchantmentLevel(sharpness, sword) == 3,
                 "A 100% weighted enchantment must apply the selected level");
+        var unbreaking = server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.UNBREAKING);
+        var customData = sword.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
+        assertLoot(helper, sword.getDamageValue() == 7 && "Custom Sword".equals(sword.getHoverName().getString())
+                && customData.getIntOr("marker", -1) == 9 && customData.getIntOr("PreservedFunction", -1) == 5
+                && EnchantmentHelper.getItemEnchantmentLevel(unbreaking, sword) == 2,
+                "Custom stack data, source functions and original enchantments must survive preserved-pool editing");
 
         assertLoot(helper, count(generate(server, "nested_target", origin), Items.APPLE) == 2,
                 "Preserved nested loot-table entries must execute their referenced table");
