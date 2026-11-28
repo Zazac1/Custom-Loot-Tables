@@ -38,6 +38,7 @@ public final class LootTableDefinition {
         LootPoolDefinition legacy = new LootPoolDefinition();
         legacy.name = "Pool 1";
         legacy.rolls = rolls;
+        legacy.rolls_json = Integer.toString(rolls);
         legacy.entries = entries;
         return List.of(legacy);
     }
