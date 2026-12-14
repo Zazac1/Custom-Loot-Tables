@@ -64,6 +64,7 @@ final class LootEntriesScreen extends StyledScreen {
         double mouseY = event.y();
         int button = event.button();
         if (super.mouseClicked(event, doubleClick)) return true;
+        if (button != 0) return false;
         int left = Math.max(12, width / 2 - 180);
         int right = Math.min(width - 12, width / 2 + 180);
         int row = ((int) mouseY - 38) / ROW_HEIGHT;
