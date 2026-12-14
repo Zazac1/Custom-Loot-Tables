@@ -120,7 +120,7 @@
   "customloottables.settings.open": "Custom Loot Tables settings",
   "customloottables.settings.title": "Custom Loot Tables Settings",
   "customloottables.settings.auto_scale": "Automatically adjust GUI scale: %s",
-  "customloottables.settings.auto_scale.tooltip": "Adapts the GUI scale to keep at least a 640×360 workspace.",
+  "customloottables.settings.auto_scale.tooltip": "Adapts the GUI scale to the window so editor controls remain accessible.",
   "customloottables.settings.default_target": "Open editor at: %s",
   "customloottables.settings.default_target.tooltip": "Choose the Global Library or the currently open world.",
   "customloottables.settings.preload": "Load default loot tables at Minecraft startup: %s",

@@ -24,6 +24,7 @@ final class DatapackExportScreen extends StyledScreen {
     private Button versionButton;
     private Button exportButton;
     private int reportScroll;
+    private boolean draggingReportScrollbar;
     private String packName;
     private String packDescription = "Loot tables exported with Custom Loot Tables";
 
@@ -36,6 +37,7 @@ final class DatapackExportScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        draggingReportScrollbar = false;
         int panelWidth = Math.min(620, width - 28);
         int left = width / 2 - panelWidth / 2;
         int fieldX = left + 130;
@@ -145,9 +147,8 @@ final class DatapackExportScreen extends StyledScreen {
                     && mouseY >= y - 2 && mouseY < y + 24) hovered = result;
             y += 27;
         }
-        RecipeStyleScrollBar.draw(context, left + panelWidth - RecipeStyleScrollBar.THUMB_WIDTH,
-                reportTop + 36, Math.max(16, reportBottom - reportTop - 39), reportScroll,
-                maxReportScroll(), false);
+        RecipeStyleScrollBar.draw(context, reportScrollbarX(), reportScrollbarY(),
+                reportScrollbarHeight(), reportScroll, maxReportScroll(), draggingReportScrollbar);
         if (hovered != null) {
             List<Component> details = new ArrayList<>();
             details.add(Component.literal(hovered.tableId()));
@@ -156,12 +157,64 @@ final class DatapackExportScreen extends StyledScreen {
         }
     }
 
+    private int reportScrollbarX() {
+        int panelWidth = Math.min(620, width - 28);
+        return width / 2 - panelWidth / 2 + panelWidth - RecipeStyleScrollBar.THUMB_WIDTH;
+    }
+    private int reportScrollbarY() { return 124 + 36; }
+    private int reportScrollbarHeight() { return Math.max(16, height - 36 - 124 - 39); }
+
     private int visibleReportRows() {
         return Math.max(1, (height - 36 - (124 + 39)) / 27);
     }
 
     private int maxReportScroll() {
         return Math.max(0, analysis.ignored().size() - visibleReportRows());
+    }
+
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+        if (button == 0) {
+            draggingReportScrollbar = false;
+            setDragging(false);
+            if (RecipeStyleScrollBar.hit(mouseX, mouseY, reportScrollbarX(), reportScrollbarY(),
+                    reportScrollbarHeight(), maxReportScroll())) {
+                draggingReportScrollbar = true;
+                setFocused(null);
+                setDragging(true);
+                reportScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, reportScrollbarY(),
+                        reportScrollbarHeight(), maxReportScroll());
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double deltaX, double deltaY) {
+        double mouseY = event.y();
+        int button = event.button();
+        if (draggingReportScrollbar) {
+            if (button != 0) return false;
+            reportScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, reportScrollbarY(),
+                    reportScrollbarHeight(), maxReportScroll());
+            return true;
+        }
+        return super.mouseDragged(event, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        int button = event.button();
+        if (button != 0 && draggingReportScrollbar) return false;
+        if (button != 0) return super.mouseReleased(event);
+        boolean captured = draggingReportScrollbar;
+        draggingReportScrollbar = false;
+        boolean released = super.mouseReleased(event);
+        return captured || released;
     }
 
     @Override
@@ -173,7 +226,7 @@ final class DatapackExportScreen extends StyledScreen {
 
     private String ellipsize(String value, int maxWidth) {
         if (font.width(value) <= maxWidth) return value;
-        return font.plainSubstrByWidth(value, Math.max(0, maxWidth - font.width("…"))) + "…";
+        return font.plainSubstrByWidth(value, Math.max(0, maxWidth - font.width("â€¦"))) + "â€¦";
     }
 
     private void message(Component text) {
