@@ -129,7 +129,7 @@
   "customloottables.settings.open": "Paramètres de Custom Loot Tables",
   "customloottables.settings.title": "Paramètres de Custom Loot Tables",
   "customloottables.settings.auto_scale": "Ajuster automatiquement l’échelle de l’interface : %s",
-  "customloottables.settings.auto_scale.tooltip": "Adapte l’échelle pour conserver un espace de travail d’au moins 640×360.",
+  "customloottables.settings.auto_scale.tooltip": "Adapte l’échelle à la fenêtre pour garder les commandes de l’éditeur accessibles.",
   "customloottables.settings.default_target": "Ouvrir l’éditeur sur : %s",
   "customloottables.settings.default_target.tooltip": "Choisissez la bibliothèque globale ou le monde actuellement ouvert.",
   "customloottables.settings.preload": "Charger les loot tables par défaut au démarrage : %s",

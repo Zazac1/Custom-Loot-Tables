@@ -81,6 +81,8 @@ final class LootTablesScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        // A resize or return from another screen cancels the previous mouse capture.
+        draggingScrollbar = false;
         search = new EditBox(font, tableLeft() + 3, SEARCH_Y + 6,
                 tableRight() - tableLeft() - 22, SEARCH_H,
                 Component.translatable("customloottables.search"));
@@ -522,6 +524,10 @@ final class LootTablesScreen extends StyledScreen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
+        if (button == 0) {
+            setDragging(false);
+            draggingScrollbar = false;
+        }
         if (button == 0 && mouseX >= searchClearX() && mouseX < tableRight()
                 && mouseY >= SEARCH_Y && mouseY < SEARCH_Y + SEARCH_H) {
             query = "";
@@ -532,6 +538,8 @@ final class LootTablesScreen extends StyledScreen {
         if (button == 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, scrollbarX(), rowsTop(),
                 rowsBottom() - rowsTop(), maxScroll())) {
             draggingScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             updateScrollbar(mouseY);
             return true;
         }
@@ -582,7 +590,8 @@ final class LootTablesScreen extends StyledScreen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
-        if (draggingScrollbar) {
+        if (button != 0 && (draggingScrollbar)) return false;
+        if (button == 0 && draggingScrollbar) {
             updateScrollbar(mouseY);
             return true;
         }
@@ -591,11 +600,12 @@ final class LootTablesScreen extends StyledScreen {
 
     @Override
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-        double mouseX = event.x();
-        double mouseY = event.y();
-        int button = event.button();
+        if (event.button() != 0 && (draggingScrollbar)) return false;
+        if (event.button() != 0) return super.mouseReleased(event);
+        boolean captured = draggingScrollbar;
         draggingScrollbar = false;
-        return super.mouseReleased(event);
+        boolean released = super.mouseReleased(event);
+        return captured || released;
     }
 
     private void updateScrollbar(double mouseY) {

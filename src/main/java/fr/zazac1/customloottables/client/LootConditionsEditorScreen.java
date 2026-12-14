@@ -136,6 +136,8 @@ final class LootConditionsEditorScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        // A resize or return from another screen cancels the previous mouse capture.
+        draggingCatalogueScrollbar = false;
         formPage = Math.min(formPage, (Math.max(1, formRows()) - 1) / visibleFormRows());
         fieldA = fieldB = fieldC = fieldD = null;
         roleButton = null;
@@ -877,12 +879,18 @@ final class LootConditionsEditorScreen extends StyledScreen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
+        if (button == 0) {
+            setDragging(false);
+            draggingCatalogueScrollbar = false;
+        }
         EditBox autocompleteField = focusedAutocompleteField();
         if (autocompleteField != null && autocompleteSuggestors.get(autocompleteField)
                 .mouseClicked(event)) return true;
         if (button == 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, catalogueScrollbarX(), listY(),
                 catalogueBottom() - listY(), catalogueMaxScroll())) {
             draggingCatalogueScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             catalogueScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, listY(),
                     catalogueBottom() - listY(), catalogueMaxScroll());
             return true;
@@ -932,8 +940,10 @@ final class LootConditionsEditorScreen extends StyledScreen {
 
     @Override
     public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double deltaX, double deltaY) {
+        int button = event.button();
+        if (button != 0 && (draggingCatalogueScrollbar)) return false;
         double mouseY = event.y();
-        if (draggingCatalogueScrollbar) {
+        if (button == 0 && draggingCatalogueScrollbar) {
             catalogueScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, listY(),
                     catalogueBottom() - listY(), catalogueMaxScroll());
             return true;
@@ -943,8 +953,12 @@ final class LootConditionsEditorScreen extends StyledScreen {
 
     @Override
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        if (event.button() != 0 && (draggingCatalogueScrollbar)) return false;
+        if (event.button() != 0) return super.mouseReleased(event);
+        boolean captured = draggingCatalogueScrollbar;
         draggingCatalogueScrollbar = false;
-        return super.mouseReleased(event);
+        boolean released = super.mouseReleased(event);
+        return captured || released;
     }
 
     @Override
