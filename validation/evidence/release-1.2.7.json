@@ -1,0 +1,27 @@
+{
+  "version": "1.2.7+1.20.1",
+  "status": "PASS",
+  "validated_at": "2026-12-14T11:09:01.505184+00:00",
+  "unit_tests": 160,
+  "native_server_tests": 1,
+  "client_assertions": 702,
+  "client_window_sizes": [
+    [
+      640,
+      480
+    ],
+    [
+      1280,
+      720
+    ],
+    [
+      1920,
+      1080
+    ]
+  ],
+  "client_evidence": "Mouse input clients passed on 1.2.6 patched builds. All executable classes and non-metadata resources are byte-identical in 1.2.7.",
+  "tested_client_log_sha256": "63649c03d250891bd624d2d5da513f1cd5b2ee4babe992ae4b0f944b8e695466",
+  "production_input_contracts": 52,
+  "artifact_sha256": "34af0d137bfc902e9dd977385ba4ad3727661c8547dd649721644de53b226204",
+  "artifact_sha512": "e70512f1758c148aba6436ed4083617002a809db75171daa814a20720108c6982714f7280dc0da2b237e797c4cee1c55b59a6c5cb0d45974bbcb0e27086f6f6a"
+}

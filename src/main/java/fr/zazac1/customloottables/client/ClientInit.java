@@ -204,10 +204,10 @@ public final class ClientInit implements ClientModInitializer {
                 ? editorAutomaticGuiScale : ConfigLoader.get().automatic_gui_scale;
         if (customScreen && automaticScale) {
             if (previousGuiScale == null) previousGuiScale = minecraft.options.guiScale().get();
-            // Custom Recipes deliberately uses one stable editor scale.  Keeping the
-            // same value here avoids the editor becoming tiny in a restored window
-            // and also prevents a resize from changing every panel's proportions.
-            int targetScale = 3;
+            // Keep the preferred scale on large displays, but reserve enough GUI space
+            // for the item grid and its controls instead of letting their hit boxes overlap.
+            int targetScale = automaticEditorGuiScale(minecraft.getWindow().getWidth(),
+                    minecraft.getWindow().getHeight());
             if (minecraft.options.guiScale().get() != targetScale) {
                 minecraft.options.guiScale().set(targetScale);
                 minecraft.resizeDisplay();
@@ -221,6 +221,10 @@ public final class ClientInit implements ClientModInitializer {
             }
             if (!customScreen) editorAutomaticGuiScale = null;
         }
+    }
+
+    static int automaticEditorGuiScale(int framebufferWidth, int framebufferHeight) {
+        return Math.max(1, Math.min(3, Math.min(framebufferWidth / 520, framebufferHeight / 360)));
     }
 
     static void setEditorAutomaticGuiScale(boolean enabled) {
