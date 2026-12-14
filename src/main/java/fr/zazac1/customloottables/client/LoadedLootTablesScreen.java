@@ -79,6 +79,9 @@ final class LoadedLootTablesScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        // A resize or return from another screen cancels the previous mouse capture.
+        draggingScrollbar = false;
+        draggingPreviewScrollbar = false;
         search = new TextFieldWidget(textRenderer, listX() + 4, 36, listW() - 22, 18,
                 Text.translatable("customloottables.defaults.search"));
         search.setDrawsBackground(false);
@@ -750,6 +753,11 @@ final class LoadedLootTablesScreen extends StyledScreen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            setDragging(false);
+            draggingScrollbar = false;
+            draggingPreviewScrollbar = false;
+        }
         if (button == 0 && mouseX >= searchClearX() && mouseX < listRight()
                 && mouseY >= 30 && mouseY < 50) {
             query = "";
@@ -759,12 +767,16 @@ final class LoadedLootTablesScreen extends StyledScreen {
         }
         if (button == 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, scrollbarX(), rowsY(), scrollbarH(), maxScroll())) {
             draggingScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             updateScrollbar(mouseY);
             return true;
         }
         if (button == 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, previewScrollbarX(),
                 previewScrollbarY(), previewScrollbarH(), maxPreviewScroll)) {
             draggingPreviewScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             previewScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, previewScrollbarY(),
                     previewScrollbarH(), maxPreviewScroll);
             return true;
@@ -784,8 +796,9 @@ final class LoadedLootTablesScreen extends StyledScreen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (draggingScrollbar) { updateScrollbar(mouseY); return true; }
-        if (draggingPreviewScrollbar) {
+        if (button != 0 && (draggingScrollbar || draggingPreviewScrollbar)) return false;
+        if (button == 0 && draggingScrollbar) { updateScrollbar(mouseY); return true; }
+        if (button == 0 && draggingPreviewScrollbar) {
             previewScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, previewScrollbarY(),
                     previewScrollbarH(), maxPreviewScroll);
             return true;
@@ -795,9 +808,13 @@ final class LoadedLootTablesScreen extends StyledScreen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button != 0 && (draggingScrollbar || draggingPreviewScrollbar)) return false;
+        if (button != 0) return super.mouseReleased(mouseX, mouseY, button);
+        boolean captured = draggingScrollbar || draggingPreviewScrollbar;
         draggingScrollbar = false;
         draggingPreviewScrollbar = false;
-        return super.mouseReleased(mouseX, mouseY, button);
+        boolean released = super.mouseReleased(mouseX, mouseY, button);
+        return captured || released;
     }
 
     private void updateScrollbar(double mouseY) {

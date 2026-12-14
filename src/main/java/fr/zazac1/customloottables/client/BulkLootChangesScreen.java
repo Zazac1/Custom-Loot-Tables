@@ -67,6 +67,9 @@ final class BulkLootChangesScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        // A resize or return from another screen cancels the previous mouse capture.
+        draggingSuggestionScrollbar = false;
+        draggingResultScrollbar = false;
         ButtonWidget modeButton = ButtonWidget.builder(modeText(), button -> {
             mode = mode == Mode.ITEM ? Mode.ENCHANTMENT : Mode.ITEM;
             targetId = null;
@@ -440,15 +443,24 @@ final class BulkLootChangesScreen extends StyledScreen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            setDragging(false);
+            draggingSuggestionScrollbar = false;
+            draggingResultScrollbar = false;
+        }
         if (button == 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, suggestionScrollbarX(),
                 listY(), scrollbarHeight(), Math.max(0, candidates().size() - visibleRows()))) {
             draggingSuggestionScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             updateSuggestionScrollbar(mouseY);
             return true;
         }
         if (button == 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, resultScrollbarX(),
                 listY(), scrollbarHeight(), Math.max(0, results.size() - visibleRows()))) {
             draggingResultScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             updateResultScrollbar(mouseY);
             return true;
         }
@@ -476,11 +488,12 @@ final class BulkLootChangesScreen extends StyledScreen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (draggingSuggestionScrollbar) {
+        if (button != 0 && (draggingSuggestionScrollbar || draggingResultScrollbar)) return false;
+        if (button == 0 && draggingSuggestionScrollbar) {
             updateSuggestionScrollbar(mouseY);
             return true;
         }
-        if (draggingResultScrollbar) {
+        if (button == 0 && draggingResultScrollbar) {
             updateResultScrollbar(mouseY);
             return true;
         }
@@ -489,9 +502,13 @@ final class BulkLootChangesScreen extends StyledScreen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button != 0 && (draggingSuggestionScrollbar || draggingResultScrollbar)) return false;
+        if (button != 0) return super.mouseReleased(mouseX, mouseY, button);
+        boolean captured = draggingSuggestionScrollbar || draggingResultScrollbar;
         draggingSuggestionScrollbar = false;
         draggingResultScrollbar = false;
-        return super.mouseReleased(mouseX, mouseY, button);
+        boolean released = super.mouseReleased(mouseX, mouseY, button);
+        return captured || released;
     }
 
     private void updateSuggestionScrollbar(double mouseY) {

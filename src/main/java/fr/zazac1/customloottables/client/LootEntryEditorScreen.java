@@ -133,6 +133,7 @@ final class LootEntryEditorScreen extends StyledScreen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        if (button != 0) return false;
         int left = width / 2 - 130;
         int row = ((int) mouseY - 116) / 22;
         List<Identifier> suggestions = suggestions();

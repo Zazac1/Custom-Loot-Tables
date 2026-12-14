@@ -20,6 +20,7 @@ final class DatapackExportScreen extends StyledScreen {
     private ButtonWidget versionButton;
     private ButtonWidget exportButton;
     private int reportScroll;
+    private boolean draggingReportScrollbar;
     private String packName;
     private String packDescription = "Loot tables exported with Custom Loot Tables";
 
@@ -32,6 +33,7 @@ final class DatapackExportScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        draggingReportScrollbar = false;
         int panelWidth = Math.min(620, width - 28);
         int left = width / 2 - panelWidth / 2;
         int fieldX = left + 130;
@@ -140,9 +142,8 @@ final class DatapackExportScreen extends StyledScreen {
                     && mouseY >= y - 2 && mouseY < y + 24) hoveredResult = result;
             y += 27;
         }
-        RecipeStyleScrollBar.draw(context, left + panelWidth - RecipeStyleScrollBar.THUMB_WIDTH,
-                reportTop + 36, Math.max(16, reportBottom - reportTop - 39), reportScroll,
-                maxReportScroll(), false);
+        RecipeStyleScrollBar.draw(context, reportScrollbarX(), reportScrollbarY(),
+                reportScrollbarHeight(), reportScroll, maxReportScroll(), draggingReportScrollbar);
         if (hoveredResult != null) {
             List<Text> details = new java.util.ArrayList<>();
             details.add(Text.literal(hoveredResult.tableId()));
@@ -151,8 +152,54 @@ final class DatapackExportScreen extends StyledScreen {
         }
     }
 
+    private int reportScrollbarX() {
+        int panelWidth = Math.min(620, width - 28);
+        return width / 2 - panelWidth / 2 + panelWidth - RecipeStyleScrollBar.THUMB_WIDTH;
+    }
+    private int reportScrollbarY() { return 124 + 36; }
+    private int reportScrollbarHeight() { return Math.max(16, height - 36 - 124 - 39); }
+
     private int visibleReportRows() { return Math.max(1, (height - 36 - (124 + 39)) / 27); }
     private int maxReportScroll() { return Math.max(0, analysis.ignored().size() - visibleReportRows()); }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            draggingReportScrollbar = false;
+            setDragging(false);
+            if (RecipeStyleScrollBar.hit(mouseX, mouseY, reportScrollbarX(), reportScrollbarY(),
+                    reportScrollbarHeight(), maxReportScroll())) {
+                draggingReportScrollbar = true;
+                setFocused(null);
+                setDragging(true);
+                reportScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, reportScrollbarY(),
+                        reportScrollbarHeight(), maxReportScroll());
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (draggingReportScrollbar) {
+            if (button != 0) return false;
+            reportScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, reportScrollbarY(),
+                    reportScrollbarHeight(), maxReportScroll());
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button != 0 && draggingReportScrollbar) return false;
+        if (button != 0) return super.mouseReleased(mouseX, mouseY, button);
+        boolean captured = draggingReportScrollbar;
+        draggingReportScrollbar = false;
+        boolean released = super.mouseReleased(mouseX, mouseY, button);
+        return captured || released;
+    }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
@@ -163,7 +210,7 @@ final class DatapackExportScreen extends StyledScreen {
 
     private String ellipsize(String value, int maxWidth) {
         if (textRenderer.getWidth(value) <= maxWidth) return value;
-        String suffix = "…";
+        String suffix = "â€¦";
         return textRenderer.trimToWidth(value, Math.max(0, maxWidth - textRenderer.getWidth(suffix))) + suffix;
     }
 
