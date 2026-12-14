@@ -65,6 +65,8 @@ final class LootTargetSelectScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        // A resize or return from another screen cancels the previous mouse capture.
+        draggingScrollbar = false;
         scanWorlds();
         addRenderableWidget(Button.builder(Component.translatable("customloottables.target.global"),
                 button -> select("", Component.translatable("customloottables.target.global").getString()))
@@ -171,9 +173,15 @@ final class LootTargetSelectScreen extends StyledScreen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            setDragging(false);
+            draggingScrollbar = false;
+        }
         if (button == 1 && maxScroll() > 0 && mouseX >= scrollbarX() - 2 && mouseX < scrollbarX() + 8
                 && mouseY >= rowsTop() && mouseY < rowsBottom()) {
             draggingScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             updateScrollbar(mouseY);
             return true;
         }
@@ -189,7 +197,8 @@ final class LootTargetSelectScreen extends StyledScreen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (draggingScrollbar) {
+        if (button != 0 && (draggingScrollbar)) return false;
+        if (button == 0 && draggingScrollbar) {
             updateScrollbar(mouseY);
             return true;
         }
@@ -198,8 +207,12 @@ final class LootTargetSelectScreen extends StyledScreen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button != 0 && (draggingScrollbar)) return false;
+        if (button != 0) return super.mouseReleased(mouseX, mouseY, button);
+        boolean captured = draggingScrollbar;
         draggingScrollbar = false;
-        return super.mouseReleased(mouseX, mouseY, button);
+        boolean released = super.mouseReleased(mouseX, mouseY, button);
+        return captured || released;
     }
 
     private void updateScrollbar(double mouseY) {
