@@ -99,6 +99,10 @@ final class EnchantmentEditorScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        // A resize or return from another screen cancels the previous mouse capture.
+        draggingAvailableScrollbar = false;
+        draggingSelectedScrollbar = false;
+        draggingLevelScrollbar = false;
         searchField = new EditBox(font, leftX() + 8, TOP + 10, panelW() - 16, 20,
                 Component.translatable("customloottables.enchantments.search"));
         searchField .setHint(Component.translatable("customloottables.enchantments.search"));
@@ -350,11 +354,19 @@ final class EnchantmentEditorScreen extends StyledScreen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
+        if (button == 0) {
+            setDragging(false);
+            draggingAvailableScrollbar = false;
+            draggingSelectedScrollbar = false;
+            draggingLevelScrollbar = false;
+        }
         if (super.mouseClicked(event, doubleClick)) return true;
         if (button != 0) return false;
         if (RecipeStyleScrollBar.hit(mouseX, mouseY, availableScrollbarX(), listTop(),
                 visibleAvailable() * ROW, availableMaxScroll())) {
             draggingAvailableScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             availableScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, listTop(),
                     visibleAvailable() * ROW, availableMaxScroll());
             return true;
@@ -362,6 +374,8 @@ final class EnchantmentEditorScreen extends StyledScreen {
         if (RecipeStyleScrollBar.hit(mouseX, mouseY, selectedScrollbarX(), listTop(),
                 selectedListRows() * ROW, selectedMaxScroll())) {
             draggingSelectedScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             selectedScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, listTop(),
                     selectedListRows() * ROW, selectedMaxScroll());
             return true;
@@ -369,6 +383,8 @@ final class EnchantmentEditorScreen extends StyledScreen {
         if (RecipeStyleScrollBar.hit(mouseX, mouseY, levelScrollbarX(), chanceY() + 28,
                 visibleLevels() * 24, levelMaxScroll())) {
             draggingLevelScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             updateLevelScrollbar(mouseY);
             return true;
         }
@@ -411,18 +427,20 @@ final class EnchantmentEditorScreen extends StyledScreen {
 
     @Override
     public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double deltaX, double deltaY) {
+        int button = event.button();
+        if (button != 0 && (draggingAvailableScrollbar || draggingSelectedScrollbar || draggingLevelScrollbar)) return false;
         double mouseY = event.y();
-        if (draggingAvailableScrollbar) {
+        if (button == 0 && draggingAvailableScrollbar) {
             availableScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, listTop(),
                     visibleAvailable() * ROW, availableMaxScroll());
             return true;
         }
-        if (draggingSelectedScrollbar) {
+        if (button == 0 && draggingSelectedScrollbar) {
             selectedScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, listTop(),
                     selectedListRows() * ROW, selectedMaxScroll());
             return true;
         }
-        if (draggingLevelScrollbar) {
+        if (button == 0 && draggingLevelScrollbar) {
             updateLevelScrollbar(mouseY);
             return true;
         }
@@ -431,10 +449,14 @@ final class EnchantmentEditorScreen extends StyledScreen {
 
     @Override
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        if (event.button() != 0 && (draggingAvailableScrollbar || draggingSelectedScrollbar || draggingLevelScrollbar)) return false;
+        if (event.button() != 0) return super.mouseReleased(event);
+        boolean captured = draggingAvailableScrollbar || draggingSelectedScrollbar || draggingLevelScrollbar;
         draggingAvailableScrollbar = false;
         draggingSelectedScrollbar = false;
         draggingLevelScrollbar = false;
-        return super.mouseReleased(event);
+        boolean released = super.mouseReleased(event);
+        return captured || released;
     }
 
     private void updateLevelScrollbar(double mouseY) {

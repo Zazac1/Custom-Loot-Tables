@@ -144,6 +144,7 @@ final class LootEntryEditorScreen extends StyledScreen {
         double mouseY = event.y();
         int button = event.button();
         if (super.mouseClicked(event, doubleClick)) return true;
+        if (button != 0) return false;
         int left = width / 2 - 130;
         int row = ((int) mouseY - 116) / 22;
         List<Identifier> suggestions = suggestions();

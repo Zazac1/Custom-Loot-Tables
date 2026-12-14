@@ -67,6 +67,9 @@ final class BulkLootChangesScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        // A resize or return from another screen cancels the previous mouse capture.
+        draggingSuggestionScrollbar = false;
+        draggingResultScrollbar = false;
         Button modeButton = Button.builder(modeText(), button -> {
             mode = mode == Mode.ITEM ? Mode.ENCHANTMENT : Mode.ITEM;
             targetId = null;
@@ -443,15 +446,24 @@ final class BulkLootChangesScreen extends StyledScreen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
+        if (button == 0) {
+            setDragging(false);
+            draggingSuggestionScrollbar = false;
+            draggingResultScrollbar = false;
+        }
         if (button == 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, suggestionScrollbarX(),
                 listY(), scrollbarHeight(), Math.max(0, candidates().size() - visibleRows()))) {
             draggingSuggestionScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             updateSuggestionScrollbar(mouseY);
             return true;
         }
         if (button == 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, resultScrollbarX(),
                 listY(), scrollbarHeight(), Math.max(0, results.size() - visibleRows()))) {
             draggingResultScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             updateResultScrollbar(mouseY);
             return true;
         }
@@ -479,12 +491,14 @@ final class BulkLootChangesScreen extends StyledScreen {
 
     @Override
     public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double deltaX, double deltaY) {
+        int button = event.button();
+        if (button != 0 && (draggingSuggestionScrollbar || draggingResultScrollbar)) return false;
         double mouseY = event.y();
-        if (draggingSuggestionScrollbar) {
+        if (button == 0 && draggingSuggestionScrollbar) {
             updateSuggestionScrollbar(mouseY);
             return true;
         }
-        if (draggingResultScrollbar) {
+        if (button == 0 && draggingResultScrollbar) {
             updateResultScrollbar(mouseY);
             return true;
         }
@@ -493,9 +507,13 @@ final class BulkLootChangesScreen extends StyledScreen {
 
     @Override
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        if (event.button() != 0 && (draggingSuggestionScrollbar || draggingResultScrollbar)) return false;
+        if (event.button() != 0) return super.mouseReleased(event);
+        boolean captured = draggingSuggestionScrollbar || draggingResultScrollbar;
         draggingSuggestionScrollbar = false;
         draggingResultScrollbar = false;
-        return super.mouseReleased(event);
+        boolean released = super.mouseReleased(event);
+        return captured || released;
     }
 
     private void updateSuggestionScrollbar(double mouseY) {

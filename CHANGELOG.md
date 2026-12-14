@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.7+26.3
+
+- Fix item-palette clicks intercepted by the search field.
+- Adapt automatic GUI scaling to the window so entry controls no longer cover the item grid.
+- Reserve item selection and legacy entry deletion for the left mouse button.
+- Keep scrollbar drags bound to the left button; ignore unrelated releases and clear stale capture after reopening or resizing.
+- Keep table-ID autocomplete open while dragging its own scrollbar.
+- Make the datapack export report scrollbar clickable and draggable.
+- Include automated GUI-scale regression tests and validation across all eight Fabric ports.
+
 ## 1.2.6+26.3
 
 - Preserve custom-item NBT/components, original enchantments and source functions when editing existing pools.

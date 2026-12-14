@@ -250,11 +250,15 @@ final class LootTableEditorScreen extends StyledScreen {
 
     @Override
     protected void init() {
+        // A resize or return from another screen cancels the previous mouse capture.
+        draggingSuggestionScrollbar = false;
+        draggingEntryScrollbar = false;
+        draggingTableIdScrollbar = false;
         // The shared outline starts at leftX + 3: keep four pixels of inner text padding,
         // and stop the field before the clear button instead of drawing beneath it.
         int searchTextX = leftX() + 7;
         searchField = new EditBox(font, searchTextX, searchY() + 6,
-                searchClearX() - searchTextX, 18,
+                searchClearX() - searchTextX, suggestionsY() - (searchY() + 6),
                 Component.translatable("customloottables.builder.search"));
         searchField.setBordered(false);
         searchField.setHint(Component.translatable("customloottables.builder.search"));
@@ -1091,6 +1095,12 @@ final class LootTableEditorScreen extends StyledScreen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
+        if (button == 0) {
+            setDragging(false);
+            draggingSuggestionScrollbar = false;
+            draggingEntryScrollbar = false;
+            draggingTableIdScrollbar = false;
+        }
         if (tableIdListOpen()) {
             List<String> ids = currentTableIdSuggestions();
             int max = Math.max(0, ids.size() - visibleTableIds());
@@ -1100,6 +1110,7 @@ final class LootTableEditorScreen extends StyledScreen {
             if (button == 0 && max > 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, tableIdScrollbarX(),
                     tableIdListY(), listHeight, max)) {
                 draggingTableIdScrollbar = true;
+                setDragging(true);
                 tableIdScroll = RecipeStyleScrollBar.valueFromMouse(
                         mouseY, tableIdListY(), listHeight, max);
                 return true;
@@ -1128,6 +1139,8 @@ final class LootTableEditorScreen extends StyledScreen {
         if (button == 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, suggestionScrollbarX(),
                 suggestionsY(), suggestionScrollbarH(), suggestionMax)) {
             draggingSuggestionScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             suggestionScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, suggestionsY(),
                     suggestionScrollbarH(), suggestionMax);
             return true;
@@ -1135,6 +1148,8 @@ final class LootTableEditorScreen extends StyledScreen {
         if (button == 0 && RecipeStyleScrollBar.hit(mouseX, mouseY, entryScrollbarX(),
                 gridY(), entryScrollbarH(), maxEntryScroll())) {
             draggingEntryScrollbar = true;
+            setFocused(null);
+            setDragging(true);
             entryScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, gridY(), entryScrollbarH(), maxEntryScroll());
             return true;
         }
@@ -1148,6 +1163,7 @@ final class LootTableEditorScreen extends StyledScreen {
             return true;
         }
         if (super.mouseClicked(event, doubleClick)) return true;
+        if (button != 0) return false;
         List<ClientLootStacks.PaletteItem> suggestions = suggestions();
         int first = Math.min(suggestionScroll, Math.max(0, suggestions.size() - visibleSuggestions()));
         int row = ((int) mouseY - suggestionsY()) / 20;
@@ -1174,19 +1190,21 @@ final class LootTableEditorScreen extends StyledScreen {
 
     @Override
     public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double deltaX, double deltaY) {
+        int button = event.button();
+        if (button != 0 && (draggingSuggestionScrollbar || draggingEntryScrollbar || draggingTableIdScrollbar)) return false;
         double mouseY = event.y();
-        if (draggingTableIdScrollbar) {
+        if (button == 0 && draggingTableIdScrollbar) {
             List<String> ids = currentTableIdSuggestions();
             tableIdScroll = RecipeStyleScrollBar.valueFromMouse(
                     mouseY, tableIdListY(), tableIdListH(ids.size()), maxTableIdScroll());
             return true;
         }
-        if (draggingSuggestionScrollbar) {
+        if (button == 0 && draggingSuggestionScrollbar) {
             int max = Math.max(0, suggestions().size() - visibleSuggestions());
             suggestionScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, suggestionsY(), suggestionScrollbarH(), max);
             return true;
         }
-        if (draggingEntryScrollbar) {
+        if (button == 0 && draggingEntryScrollbar) {
             entryScroll = RecipeStyleScrollBar.valueFromMouse(mouseY, gridY(), entryScrollbarH(), maxEntryScroll());
             return true;
         }
@@ -1195,10 +1213,14 @@ final class LootTableEditorScreen extends StyledScreen {
 
     @Override
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-        draggingTableIdScrollbar = false;
+        if (event.button() != 0 && (draggingSuggestionScrollbar || draggingEntryScrollbar || draggingTableIdScrollbar)) return false;
+        if (event.button() != 0) return super.mouseReleased(event);
+        boolean captured = draggingSuggestionScrollbar || draggingEntryScrollbar || draggingTableIdScrollbar;
         draggingSuggestionScrollbar = false;
         draggingEntryScrollbar = false;
-        return super.mouseReleased(event);
+        draggingTableIdScrollbar = false;
+        boolean released = super.mouseReleased(event);
+        return captured || released;
     }
 
     @Override
