@@ -117,7 +117,7 @@ public final class ConfigScreen extends StyledScreen {
         int fileButtonsOffset = buttonHeight + 4;
         int fileButtonWidth = Math.min(100, (buttonWidth - 8) / 2);
 
-        addRenderableOnly((context, mouseX, mouseY, delta) -> context.centeredText(
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (context, mouseX, mouseY, delta) -> context.centeredText(
                 font, title, width / 2, Math.max(4, top - 27), ScreenStyle.TEXT));
 
         Button selectWorld = homeButton(x, top, buttonWidth, buttonHeight,
@@ -155,7 +155,7 @@ public final class ConfigScreen extends StyledScreen {
                 .tooltip(Tooltip.create(Component.translatable("customloottables.settings.open")))
                 .bounds(width - 28, height - 28, 20, 20).build();
         addRenderableWidget(settings);
-        addRenderableOnly((context, mouseX, mouseY, delta) -> {
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (context, mouseX, mouseY, delta) -> {
             context.nextStratum();
             CustomLootTableSprites.draw(context, CustomLootTableSprites.SETTINGS,
                     width - 26, height - 26, 16, 16);
@@ -186,7 +186,7 @@ public final class ConfigScreen extends StyledScreen {
                                     Button.OnPress action) {
         Button button = Button.builder(Component.empty(), action).bounds(x, y, width, height).build();
         addRenderableWidget(button);
-        addRenderableOnly((context, mouseX, mouseY, delta) -> {
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (context, mouseX, mouseY, delta) -> {
             context.nextStratum();
             int maxTextWidth = Math.max(40, width - 68);
             String fittedLabel = ellipsize(label.getString(), maxTextWidth);
@@ -581,8 +581,11 @@ public final class ConfigScreen extends StyledScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
     }
 
     @Override

@@ -1,6 +1,16 @@
-# Custom Loot Tables — Fabric 26.3
+# Custom Loot Tables — Fabric 26.4
 
-## Version 1.2.6
+## Version 1.2.7
+
+Minecraft 26.4 port, built with Fabric Loader 0.20.1, Fabric API 0.169.4+26.4 and Java 25.
+Mod Menu is optional; the 26.4 integration is validated with 22.0.0-rc.1.
+
+- Adapt every editor screen and its render-only decorations to the 26.4 render extraction API.
+- Register static and world-icon textures through native texture providers and release image resources after upload.
+- Keep server command permissions serializable in the new command system.
+- Preserve origin-dependent biome/structure conditions and weighted enchantments through the new loot validation interfaces.
+- Export 26.4 datapacks with data format 129.0 while retaining older export targets.
+- Include all 1.2.7 mouse fixes and correct the world-picker scrollbar and row selection to use the left mouse button.
 
 - Ported the validated 1.2.6 configuration safeguards: transactional saves, independent recovery mirrors, legacy backups, rotating history and recovery of missing or unreadable primary files.
 - Preserve newer-format configurations, current world names, existing table changes and unrelated backup-folder files.

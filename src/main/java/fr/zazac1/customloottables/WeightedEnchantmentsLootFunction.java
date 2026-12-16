@@ -25,7 +25,7 @@ import java.util.Optional;
  * <p>The codec is registry-aware through {@link Enchantment#CODEC}, so vanilla and modded
  * enchantments use the same dynamic registry that loaded the loot tables.</p>
  */
-public final class WeightedEnchantmentsLootFunction extends LootItemConditionalFunction {
+public final class WeightedEnchantmentsLootFunction extends LootItemConditionalFunction.ContextUser {
     public static final MapCodec<WeightedEnchantmentsLootFunction> CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(Option.CODEC.listOf().fieldOf("options").forGetter(function -> function.options))
                     .apply(instance, WeightedEnchantmentsLootFunction::new));
@@ -38,8 +38,14 @@ public final class WeightedEnchantmentsLootFunction extends LootItemConditionalF
     }
 
     @Override
-    public MapCodec<? extends LootItemConditionalFunction> codec() {
+    public MapCodec<WeightedEnchantmentsLootFunction> codec() {
         return CODEC;
+    }
+
+    @Override
+    public java.util.Set<net.minecraft.util.context.ContextKey<?>> getRequiredParams() {
+        // Randomness and registry access are available on every loot context.
+        return java.util.Set.of();
     }
 
     @Override

@@ -32,7 +32,7 @@ public abstract class GameMenuScreenMixin extends Screen {
                 button -> minecraft.gui.setScreen(ConfigScreen.fromPauseMenu((Screen) (Object) this)))
                 .tooltip(Tooltip.create(Component.translatable("customloottables.tooltip.open")))
                 .bounds(x, y, 20, 20).build());
-        addRenderableOnly((context, mouseX, mouseY, delta) -> {
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (context, mouseX, mouseY, delta) -> {
             context.nextStratum();
             context.blit(CUSTOM_LOOT_TABLES_LOGO,
                     x + 2, y + 2, x + 18, y + 18,

@@ -124,7 +124,7 @@ final class LootTablesScreen extends StyledScreen {
             addRenderableWidget(Button.builder(Component.empty(), button -> configScreen.saveFromSubmenu())
                     .tooltip(Tooltip.create(Component.translatable("customloottables.tooltip.library.save")))
                      .bounds(outerButtonX(), saveY, OUTER_BUTTON_W, SAVE_BUTTON_H).build());
-            addRenderableOnly((ctx, mouseX, mouseY, delta) -> {
+            fr.zazac1.customloottables.client.ScreenDecorations.add(this, (ctx, mouseX, mouseY, delta) -> {
                 ctx.nextStratum();
                 int iconX = width / 2 - font.width(saveLabel) / 2 - 20;
                 CustomLootTableSprites.draw(ctx, CustomLootTableSprites.SAVE, iconX, saveY + 3, 16, 16);
@@ -186,7 +186,7 @@ final class LootTablesScreen extends StyledScreen {
                 addRenderableWidget(Button.builder(Component.empty(), button -> delete(row))
                         .bounds(deleteX(), y + 2, 18, 18).build());
                 int iconY = y;
-                addRenderableOnly((ctx, mouseX, mouseY, delta) -> {
+                fr.zazac1.customloottables.client.ScreenDecorations.add(this, (ctx, mouseX, mouseY, delta) -> {
                     ctx.nextStratum();
                     CustomLootTableSprites.draw(ctx, CustomLootTableSprites.REJECT,
                             deleteX(), iconY + 2, 18, 18);
@@ -297,8 +297,11 @@ final class LootTablesScreen extends StyledScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractBackground(context, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractBackground(context);
         context.fill(tableLeft(), SEARCH_Y, tableRight(), SEARCH_Y + SEARCH_H, 0xFF000000);
         context.outline(tableLeft(), SEARCH_Y, tableRight() - tableLeft(), SEARCH_H, 0xFFAAAAAA);
         if (mouseX >= searchClearX() && mouseX < tableRight() && mouseY >= SEARCH_Y && mouseY < SEARCH_Y + SEARCH_H) {
@@ -319,8 +322,11 @@ final class LootTablesScreen extends StyledScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         drawHeaders(context);
         drawRowContents(context);
         drawDetails(context, selectedRow());

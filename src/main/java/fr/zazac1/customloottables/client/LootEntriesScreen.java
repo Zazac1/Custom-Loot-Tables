@@ -34,8 +34,11 @@ final class LootEntriesScreen extends StyledScreen {
     private int visibleRows() { return Math.max(1, (height - 70) / ROW_HEIGHT); }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         context.centeredText(font, title, width / 2, 16, ScreenStyle.TEXT);
         int left = Math.max(12, width / 2 - 180);
         int right = Math.min(width - 12, width / 2 + 180);

@@ -1,27 +1,36 @@
 {
-  "version": "1.2.7+26.3",
   "status": "PASS",
-  "validated_at": "2026-12-14T11:09:02.545607+00:00",
-  "unit_tests": 130,
+  "version": "1.2.7+26.4",
+  "validated_at": "2026-12-16T16:14:21.930204+00:00",
+  "unit_tests": 133,
   "native_server_tests": 2,
-  "client_assertions": 702,
-  "client_window_sizes": [
-    [
-      640,
-      480
-    ],
-    [
-      1280,
-      720
-    ],
-    [
-      1920,
-      1080
-    ]
+  "client_assertions": 1404,
+  "render_checks": 140,
+  "native_clients": [
+    {
+      "configuration": "alone",
+      "assertions": 702,
+      "render_checks": 70,
+      "log": "validation\\mouse-input\\results\\Fabric_26.4-port-26.4-alone.log",
+      "log_sha256": "1f75d48ec5278376a8e8bad63d079458da4586fcae76abdb5edb9f29004d4d26"
+    },
+    {
+      "configuration": "modmenu",
+      "assertions": 702,
+      "render_checks": 70,
+      "log": "validation\\mouse-input\\results\\Fabric_26.4-port-26.4-modmenu.log",
+      "log_sha256": "944054c68f48331526c4aee5cdb6973d4f245e2e56e9721b67e03a0a358ae204"
+    }
   ],
-  "client_evidence": "Mouse input clients passed on 1.2.6 patched builds. All executable classes and non-metadata resources are byte-identical in 1.2.7.",
-  "tested_client_log_sha256": "bbae087974782989a5581ac543f826b2077ae19d28fcd7c708b02987eff3672f",
   "production_input_contracts": 44,
-  "artifact_sha256": "19edaa41075ba2217619fe06c2c54cc4254b0a7f8223b67f0c56c19f8ec79971",
-  "artifact_sha512": "d254c159d3b42c03ef507a684b9573b11bda8b546a01a25b3d6b4965284b9b43604d53fa19368c50a1776e68ccb666ea3a3ca2f15afa22ec4bc2ba28ffd2cce7"
+  "client_world_workflow": "PASS",
+  "screenshots": [
+    "Fabric_26.4\\build\\run\\clientGameTest\\screenshots\\0000_custom-loot-tables-home.png",
+    "Fabric_26.4\\build\\run\\clientGameTest\\screenshots\\0001_custom-loot-tables-import-confirmation.png",
+    "Fabric_26.4\\build\\run\\clientGameTest\\screenshots\\0002_custom-loot-tables-save-confirmation.png"
+  ],
+  "source_tree_sha256": "4be8aee0c959b762da7e94561e8ff8fcd32cde7b9f89e32ee25bb4e534330d07",
+  "artifact_sha256": "0ca86cc4887a5369370e8bfd36705575ff0dfbad8ef8d6a9ce2cd3a884b2623c",
+  "artifact_sha512": "e9d3ba42551a5f9848b95f5c6e21cd00873a0e5aeb68166ac13f691a5650c214f010c9a199cf9799aa036a70f0eadd2da3dcdddcd31d901e6a2f4b2bd796cbc5",
+  "artifact": "Fabric_26.4\\build\\libs\\customloottables-1.2.7+26.4.jar"
 }

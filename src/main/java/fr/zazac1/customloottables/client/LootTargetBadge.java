@@ -12,7 +12,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -57,11 +58,10 @@ final class LootTargetBadge {
                         .findFirst().orElse(null);
             }
             if (directory == null || !Files.isRegularFile(directory.resolve("icon.png"))) return missing(targetId);
-            try (InputStream input = Files.newInputStream(directory.resolve("icon.png"))) {
-                NativeImage image = NativeImage.read(input);
+            try (InputStream input = Files.newInputStream(directory.resolve("icon.png")); NativeImage image = NativeImage.read(input)) {
                 Identifier id = Identifier.fromNamespaceAndPath("customloottables", "dynamic/world_icons/"
                         + targetId.replaceAll("[^a-z0-9_./-]", "_"));
-                minecraft.getTextureManager().register(id, new DynamicTexture(id::toString, image));
+                minecraft.getTextureManager().registerProvider(id, new ExternalTextureProvider(TextureResources.from2dImage(id::toString, image)));
                 WorldIcon icon = new WorldIcon(id, image.getWidth(), image.getHeight());
                 WORLD_ICONS.put(targetId, icon);
                 return icon;

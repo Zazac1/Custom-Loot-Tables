@@ -137,14 +137,20 @@ final class MapGenerationEditorScreen extends StyledScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractBackground(context, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractBackground(context);
         ScreenStyle.panel(context, panelX(), panelY(), panelX() + panelW(), Math.min(height - 30, panelY() + PANEL_H - 34));
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         int x = panelX();
         int y = panelY();
         context .centeredText(font, title, width / 2, 12, ScreenStyle.TEXT);

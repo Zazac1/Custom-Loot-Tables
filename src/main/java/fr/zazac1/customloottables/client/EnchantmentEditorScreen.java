@@ -150,7 +150,7 @@ final class EnchantmentEditorScreen extends StyledScreen {
         addRenderableWidget(Button.builder(Component.translatable("customloottables.button.save"),
                         button -> save())
                  .bounds(width / 2 + 4, height - 22, 98, 18).build());
-        addRenderableOnly((context, mouseX, mouseY, delta) -> {
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (context, mouseX, mouseY, delta) -> {
             context.nextStratum();
             CustomLootTableSprites.draw(context, CustomLootTableSprites.EYE,
                     leftX() + 10, TOP + 35, 16, 16);
@@ -242,8 +242,11 @@ final class EnchantmentEditorScreen extends StyledScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractBackground(context, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractBackground(context);
         panel(context, leftX(), TOP, panelW(), bottom() - TOP);
         panel(context, rightX(), TOP, panelW(), bottom() - TOP);
         context.fill(leftX() + 3, listTop() - 2, leftX() + panelW() - 3, availableBottom(), 0x6610151A);
@@ -259,8 +262,11 @@ final class EnchantmentEditorScreen extends StyledScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         drawEditedItemBadge(context, mouseX, mouseY);
         context .centeredText(font, title, width / 2, 10, ScreenStyle.TEXT);
         context.item(ClientLootStacks.stack(Items.ENCHANTED_BOOK),

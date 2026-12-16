@@ -196,7 +196,7 @@ final class LootConditionsEditorScreen extends StyledScreen {
             default -> { }
         }
 
-        if (roleButton != null) { roleButton.visible = formRowVisible(1); roleButton.active = roleButton.visible; }
+        if (roleButton != null) { roleButton.setVisible(formRowVisible(1)); roleButton.active = roleButton.isVisible(); }
         int addY = formY() + Math.min(formRows(), visibleFormRows()) * 34 + 4;
         if (formRows() > visibleFormRows()) {
             int pageY = addY;
@@ -268,8 +268,8 @@ final class LootConditionsEditorScreen extends StyledScreen {
         field.setMaxLength(maxLength);
         field .setValue(value);
         addRenderableWidget(field);
-        field.visible = formRowVisible(row);
-        field.active = field.visible;
+        field.setVisible(formRowVisible(row));
+        field.active = field.isVisible();
         return field;
     }
 
@@ -280,8 +280,8 @@ final class LootConditionsEditorScreen extends StyledScreen {
         field.setMaxLength(256);
         field.setValue(value);
         addRenderableWidget(field);
-        field.visible = formRowVisible(row);
-        field.active = field.visible;
+        field.setVisible(formRowVisible(row));
+        field.active = field.isVisible();
         return field;
     }
 
@@ -729,15 +729,21 @@ final class LootConditionsEditorScreen extends StyledScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractBackground(context, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractBackground(context);
         ScreenStyle.panel(context, leftX(), TOP, leftX() + leftW(), listBottom() + 32);
         ScreenStyle.panel(context, rightX(), TOP, rightX() + rightW(), listBottom() + 32);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         context .centeredText(font, title, width / 2, 12, ScreenStyle.TEXT);
         context .text(font, Component.translatable("customloottables.conditions.configured", conditions.size()),
                 leftX() + 6, TOP + 8, 0xFF8FC7E8);
@@ -775,7 +781,7 @@ final class LootConditionsEditorScreen extends StyledScreen {
         if (suggestor != null) {
             // Keep the native chat popup above catalogue rows, fields, and buttons.
             context.nextStratum();
-            suggestor.extractRenderState(context, mouseX, mouseY);
+            suggestor.extractRenderState(context);
         }
     }
 

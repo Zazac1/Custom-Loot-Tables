@@ -2,7 +2,7 @@ package fr.zazac1.customloottables.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.resources.Identifier;
 
 import java.util.List;
@@ -46,7 +46,7 @@ final class CustomLootTableSprites {
     static void registerTextures(TextureManager textures) {
         List.of(ACCEPT, REJECT, ADD, EYE, SAVE, RESET, SETTINGS, SCROLLER_IDLE, SCROLLER_ACTIVE,
                 SLOT, SLOT_SELECTED, OUTPUT, OUTPUT_SELECTED, OUTPUT_ARROW, WORLD_GLOBE, MOD_ICON)
-                .forEach(id -> textures.registerAndLoad(id, new SimpleTexture(id)));
+                .forEach(id -> textures.registerProvider(id, TextureProvider2d.INSTANCE));
     }
 
     private CustomLootTableSprites() {}

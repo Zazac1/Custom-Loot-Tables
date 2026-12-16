@@ -29,7 +29,7 @@ public final class ServerNetworking {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             if (environment.includeDedicated) {
                 dispatcher.register(literal("customloottables_server")
-                        .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                        .requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .executes(context -> openEditor(context.getSource())));
             }
         });

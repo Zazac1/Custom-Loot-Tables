@@ -337,15 +337,21 @@ final class BulkLootChangesScreen extends StyledScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractBackground(context, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractBackground(context);
         ScreenStyle.panel(context, leftX(), TOP, leftX() + leftW(), bottom());
         ScreenStyle.panel(context, rightX(), TOP, rightX() + rightW(), bottom());
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         LootTargetBadge.draw(context, minecraft, configScreen, configScreen.targetCompactBadgeLabel());
         context .centeredText(font, title, width / 2, 10, ScreenStyle.TEXT);
         renderCandidates(context, mouseX, mouseY);

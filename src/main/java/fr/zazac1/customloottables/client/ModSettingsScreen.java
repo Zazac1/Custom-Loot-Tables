@@ -65,7 +65,7 @@ final class ModSettingsScreen extends StyledScreen {
             minecraft.gui.setScreen(new ModSettingsScreen(parent));
         }).tooltip(Tooltip.create(Component.translatable("customloottables.settings.reset")))
                 .bounds(x, y, 20, 20).build());
-        addRenderableOnly((ctx, mouseX, mouseY, delta) -> {
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (ctx, mouseX, mouseY, delta) -> {
             ctx.nextStratum();
             CustomLootTableSprites.draw(ctx, CustomLootTableSprites.RESET, x + 2, y + 2, 16, 16);
         });
@@ -93,8 +93,11 @@ final class ModSettingsScreen extends StyledScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         context .centeredText(font, title, width / 2, height / 2 - 86, ScreenStyle.TEXT);
         context .centeredText(font,
                 Component.translatable("customloottables.settings.preload_hint"),

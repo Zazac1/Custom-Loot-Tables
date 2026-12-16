@@ -45,11 +45,14 @@ abstract class StyledScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
         updateWidgetTooltipDelay(mouseX, mouseY);
         if (!customTooltipRequestedLastFrame) resetCustomTooltipDelay();
         customTooltipRequestedLastFrame = false;
-        super.extractBackground(context, mouseX, mouseY, delta);
+        super.extractBackground(context);
     }
 
     private void updateWidgetTooltipDelay(int mouseX, int mouseY) {

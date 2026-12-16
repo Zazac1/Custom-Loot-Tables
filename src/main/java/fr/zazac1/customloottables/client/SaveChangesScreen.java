@@ -28,7 +28,10 @@ final class SaveChangesScreen extends ModalConfirmationScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
         renderInertParent(context, delta);
         context.nextStratum();
         context.fill(0, 0, width, height, 0x98000000);
@@ -40,7 +43,7 @@ final class SaveChangesScreen extends ModalConfirmationScreen {
         context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xFF181B1E);
         drawBorder(context, panelX, panelY, panelWidth, panelHeight, 0xFF6E7678);
         context.horizontalLine(panelX + 8, panelX + panelWidth - 9, panelY + 52, 0xFF3E4749);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
 
         context.centeredText(font, title, width / 2, panelY + 12, 0xFFFFFFFF);
         context.centeredText(font, Component.translatable("customloottables.save_changes.line1"),
@@ -51,7 +54,10 @@ final class SaveChangesScreen extends ModalConfirmationScreen {
 
     /** The blur is applied manually after the underlying menu has been rendered. */
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
         // The parent supplies the background before the modal overlay.
     }
 

@@ -123,7 +123,7 @@ final class LoadedLootTablesScreen extends StyledScreen {
         addRenderableWidget(Button.builder(Component.empty(), button -> configScreen.saveFromSubmenu())
                 .tooltip(Tooltip.create(Component.translatable("customloottables.tooltip.library.save")))
                  .bounds(width / 2 - 100, saveY, 200, 22).build());
-        addRenderableOnly((ctx, mouseX, mouseY, delta) -> {
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (ctx, mouseX, mouseY, delta) -> {
             ctx.nextStratum();
             int iconX = width / 2 - font.width(saveLabel) / 2 - 20;
             CustomLootTableSprites.draw(ctx, CustomLootTableSprites.SAVE, iconX, saveY + 3, 16, 16);
@@ -161,7 +161,7 @@ final class LoadedLootTablesScreen extends StyledScreen {
                  .bounds(x + buttonW + gap, actionY + 22, buttonW, 20).build();
         restore.active = configScreen.hasTargetTable(selectedId);
         addRenderableWidget(restore);
-        addRenderableOnly((ctx, mouseX, mouseY, delta) -> {
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (ctx, mouseX, mouseY, delta) -> {
             ctx.nextStratum();
             CustomLootTableSprites.draw(ctx, CustomLootTableSprites.EYE, x + 2, TOP + 45, 16, 16);
             CustomLootTableSprites.draw(ctx, CustomLootTableSprites.ADD, x + 2, actionY + 2, 16, 16);
@@ -450,8 +450,11 @@ final class LoadedLootTablesScreen extends StyledScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractBackground(context, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractBackground(context);
         drawPanel(context, listX(), TOP, listW(), panelH());
         drawPanel(context, previewX(), TOP, previewW(), panelH());
         context.fill(listX(), 30, listRight(), 50, 0xFF000000);
@@ -462,8 +465,11 @@ final class LoadedLootTablesScreen extends StyledScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         LootTargetBadge.draw(context, minecraft, configScreen, configScreen.targetCompactBadgeLabel());
         context.centeredText(font, title, width / 2, 8, ScreenStyle.TEXT);
         CustomLootTableSprites.draw(context, CustomLootTableSprites.REJECT,

@@ -28,7 +28,10 @@ final class ImportConfigurationScreen extends ModalConfirmationScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
         renderInertParent(context, delta);
         context.nextStratum();
         context.fill(0, 0, width, height, 0x98000000);
@@ -43,7 +46,7 @@ final class ImportConfigurationScreen extends ModalConfirmationScreen {
         context.fill(panelX, panelY, panelX + 1, panelY + panelHeight, 0xFFB08A45);
         context.fill(panelX + panelWidth - 1, panelY, panelX + panelWidth, panelY + panelHeight, 0xFFB08A45);
         context.horizontalLine(panelX + 8, panelX + panelWidth - 9, panelY + 91, 0xFF5A4B32);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
 
         int tableCount = imported.global_config.loot_tables.size()
                 + imported.world_configs.values().stream().mapToInt(target -> target.loot_tables.size()).sum();
@@ -59,7 +62,10 @@ final class ImportConfigurationScreen extends ModalConfirmationScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
         // The parent supplies the background before the modal overlay.
     }
 

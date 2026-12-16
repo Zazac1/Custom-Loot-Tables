@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import java.util.Set;
 
 /** Tests the complete structure area instead of only each generated piece. */
-public record StructureAreaLootCondition(HolderSet<Structure> structures) implements LootItemCondition {
+public record StructureAreaLootCondition(HolderSet<Structure> structures) implements LootItemCondition.ContextUser, net.minecraft.world.level.storage.loot.LootContextUser {
     public static final MapCodec<StructureAreaLootCondition> CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(RegistryCodecs.holderSet(Registries.STRUCTURE)
                             .fieldOf("structures")
@@ -24,7 +24,7 @@ public record StructureAreaLootCondition(HolderSet<Structure> structures) implem
                     .apply(instance, StructureAreaLootCondition::new));
 
     @Override
-    public MapCodec<? extends LootItemCondition> codec() {
+    public MapCodec<StructureAreaLootCondition> codec() {
         return CODEC;
     }
 
@@ -36,12 +36,17 @@ public record StructureAreaLootCondition(HolderSet<Structure> structures) implem
         if (!context.getLevel().isInWorldBounds(position)) return false;
 
         var start = context.getLevel().structureManager().getStructureAt(position, structures);
-        return start.isValid() && start.getBoundingBox().isInside(position);
+        return start != null && start.getBoundingBox().isInside(position);
     }
 
     @Override
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> requiredContextParams() {
         return Set.of(LootContextParams.ORIGIN);
     }
+    @Override
+    public Set<ContextKey<?>> getRequiredParams() {
+        return requiredContextParams();
+    }
+
 }
 

@@ -7,7 +7,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -143,11 +144,10 @@ final class LootTargetSelectScreen extends StyledScreen {
     private WorldIcon loadIcon(Path directory, String id) {
         Path iconPath = directory.resolve("icon.png");
         if (!Files.isRegularFile(iconPath)) return null;
-        try (InputStream input = Files.newInputStream(iconPath)) {
-            NativeImage image = NativeImage.read(input);
+        try (InputStream input = Files.newInputStream(iconPath); NativeImage image = NativeImage.read(input)) {
             Identifier texture = Identifier.fromNamespaceAndPath("customloottables", "dynamic/target_worlds/"
                     + id.replaceAll("[^a-z0-9_./-]", "_"));
-            minecraft.getTextureManager().register(texture, new DynamicTexture(texture::toString, image));
+            minecraft.getTextureManager().registerProvider(texture, new ExternalTextureProvider(TextureResources.from2dImage(texture::toString, image)));
             return new WorldIcon(texture, image.getWidth(), image.getHeight());
         } catch (Exception ignored) {
             return null;
@@ -180,7 +180,7 @@ final class LootTargetSelectScreen extends StyledScreen {
             setDragging(false);
             draggingScrollbar = false;
         }
-        if (button == 1 && maxScroll() > 0 && mouseX >= scrollbarX() - 2 && mouseX < scrollbarX() + 8
+        if (button == 0 && maxScroll() > 0 && mouseX >= scrollbarX() - 2 && mouseX < scrollbarX() + 8
                 && mouseY >= rowsTop() && mouseY < rowsBottom()) {
             draggingScrollbar = true;
             setFocused(null);
@@ -189,6 +189,7 @@ final class LootTargetSelectScreen extends StyledScreen {
             return true;
         }
         if (super.mouseClicked(event, doubleClick)) return true;
+        if (button != 0) return false;
         List<LocalWorld> shown = visibleWorlds();
         int row = ((int) mouseY - rowsTop()) / ROW;
         if (mouseX < listX() || mouseX >= listX() + listW() || mouseY < rowsTop()
@@ -234,8 +235,11 @@ final class LootTargetSelectScreen extends StyledScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         context .centeredText(font, title, width / 2, 8, ScreenStyle.TEXT);
         List<LocalWorld> shown = visibleWorlds();
         scroll = Math.min(scroll, maxScroll());

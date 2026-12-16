@@ -33,8 +33,11 @@ final class ExportFormatScreen extends StyledScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         context.centeredText(font, title, width / 2, 20, ScreenStyle.TEXT);
         context.centeredText(font,
                 Component.translatable("customloottables.export.subtitle", parent.targetDisplayName()),

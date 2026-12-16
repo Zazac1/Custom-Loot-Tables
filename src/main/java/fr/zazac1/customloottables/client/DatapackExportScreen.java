@@ -110,8 +110,11 @@ final class DatapackExportScreen extends StyledScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(context);
         int panelWidth = Math.min(620, width - 28);
         int left = width / 2 - panelWidth / 2;
         context.centeredText(font, title, width / 2, 16, ScreenStyle.TEXT);

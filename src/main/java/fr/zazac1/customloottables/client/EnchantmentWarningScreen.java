@@ -25,7 +25,7 @@ final class EnchantmentWarningScreen extends ModalConfirmationScreen {
         addRenderableWidget(Button.builder(Component.translatable("customloottables.button.cancel"),
                         button -> cancelModal())
                  .bounds(width / 2 + 4, y, 98, 20).build());
-        addRenderableOnly((context, mouseX, mouseY, delta) -> {
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (context, mouseX, mouseY, delta) -> {
             context.nextStratum();
             CustomLootTableSprites.draw(context, CustomLootTableSprites.ACCEPT,
                     width / 2 - 99, y + 1, 18, 18);
@@ -35,7 +35,10 @@ final class EnchantmentWarningScreen extends ModalConfirmationScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
         renderInertParent(context, delta);
         // Item models from the editor use a raised render layer. Move the whole modal above it so
         // slots, counts and custom drawables cannot bleed through the opaque warning panel.
@@ -48,7 +51,7 @@ final class EnchantmentWarningScreen extends ModalConfirmationScreen {
         context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xF0181B1E);
         context .outline(panelX, panelY, panelWidth, panelHeight, 0xFFD08A28);
         context.horizontalLine(panelX + 8, panelX + panelWidth - 9, panelY + 70, 0xFF6A4B22);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
 
         ItemStack stack = ClientLootStacks.fromEntry(entry);
         String itemName = stack.isEmpty() ? entry.item_id : stack.getHoverName().getString();
@@ -62,7 +65,10 @@ final class EnchantmentWarningScreen extends ModalConfirmationScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
         // The parent is rendered inertly before the modal overlay.
     }
 }

@@ -70,7 +70,8 @@ public final class DatapackExportService {
             new VersionProfile("1.21.11", 94, 1, true, "loot_table", Schema.MODERN),
             new VersionProfile("26.1.2", 101, 1, true, "loot_table", Schema.MODERN),
             new VersionProfile("26.2", 107, 1, true, "loot_table", Schema.MODERN),
-            new VersionProfile("26.3", 121, 0, true, "loot_table", Schema.DATA_COMPONENTS_26_3)
+            new VersionProfile("26.3", 121, 0, true, "loot_table", Schema.DATA_COMPONENTS_26_3),
+            new VersionProfile("26.4", 129, 0, true, "loot_table", Schema.DATA_COMPONENTS_26_3)
     );
 
     public static List<VersionProfile> profiles() { return PROFILES; }

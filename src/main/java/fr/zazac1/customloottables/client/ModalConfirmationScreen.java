@@ -30,7 +30,7 @@ abstract class ModalConfirmationScreen extends Screen {
     /** Draws the parent without hover, tooltips or active controls, restoring all state afterwards. */
     protected final void renderInertParent(GuiGraphicsExtractor context, float delta) {
         renderInert(returnScreen.children(),
-                (mouseX, mouseY) -> returnScreen.extractRenderState(context, mouseX, mouseY, delta));
+                (mouseX, mouseY) -> context.extractWithoutMouse(() -> returnScreen.extractRenderState(context)));
     }
 
     static void renderInert(Iterable<? extends GuiEventListener> elements, InertRenderer renderer) {

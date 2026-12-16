@@ -16,7 +16,7 @@ import net.minecraft.world.level.biome.Biome;
 import java.util.Set;
 
 /** Checks the biome at the loot origin without vanilla's unrelated canSetBlock guard. */
-public record BiomeLocationLootCondition(HolderSet<Biome> biomes) implements LootItemCondition {
+public record BiomeLocationLootCondition(HolderSet<Biome> biomes) implements LootItemCondition.ContextUser, net.minecraft.world.level.storage.loot.LootContextUser {
     public static final MapCodec<BiomeLocationLootCondition> CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(RegistryCodecs.holderSet(Registries.BIOME)
                             .fieldOf("biomes")
@@ -24,7 +24,7 @@ public record BiomeLocationLootCondition(HolderSet<Biome> biomes) implements Loo
                     .apply(instance, BiomeLocationLootCondition::new));
 
     @Override
-    public MapCodec<? extends LootItemCondition> codec() {
+    public MapCodec<BiomeLocationLootCondition> codec() {
         return CODEC;
     }
 
@@ -35,8 +35,13 @@ public record BiomeLocationLootCondition(HolderSet<Biome> biomes) implements Loo
     }
 
     @Override
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> requiredContextParams() {
         return Set.of(LootContextParams.ORIGIN);
     }
+    @Override
+    public Set<ContextKey<?>> getRequiredParams() {
+        return requiredContextParams();
+    }
+
 }
 

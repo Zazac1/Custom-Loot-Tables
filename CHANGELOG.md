@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.7+26.4
+
+- Port the complete Fabric 1.2.7 feature set to Minecraft 26.4.
+- Adapt rendering, texture providers, serializable command permissions and loot-condition validation.
+- Use datapack format 129.0 for 26.4 exports.
+- Correct left-click scrolling and world selection in the world picker.
+- Validate native editors with and without Mod Menu, world-icon uploads and TinyFD native loading.
+
 ## 1.2.7+26.3
 
 - Fix item-palette clicks intercepted by the search field.

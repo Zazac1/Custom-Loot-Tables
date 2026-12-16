@@ -28,9 +28,12 @@ final class ResetLootTableScreen extends ModalConfirmationScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
         renderInertParent(context, delta);
-        super.extractBackground(context, mouseX, mouseY, delta);
+        super.extractBackground(context);
         context.fill(0, 0, width, height, 0x98000000);
 
         int panelWidth = Math.min(360, width - 20);
@@ -40,7 +43,7 @@ final class ResetLootTableScreen extends ModalConfirmationScreen {
         context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xF0181B1E);
         context .outline(panelX, panelY, panelWidth, panelHeight, 0xFF9A4D4D);
         context.horizontalLine(panelX + 8, panelX + panelWidth - 9, panelY + 62, 0xFF5A3333);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
 
         context .centeredText(font, title, width / 2, panelY + 12, 0xFFFFAAAA);
         context .centeredText(font, Component.translatable(savedCustomization
@@ -52,7 +55,10 @@ final class ResetLootTableScreen extends ModalConfirmationScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
         // The edited screen is rendered before the modal blur in render().
     }
 

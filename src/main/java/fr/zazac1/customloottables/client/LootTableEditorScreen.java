@@ -244,8 +244,8 @@ final class LootTableEditorScreen extends StyledScreen {
 
     private void updateTableIdOverlayWidget(AbstractWidget widget, boolean open, int suggestionCount) {
         if (widget == null) return;
-        widget.visible = !open || !intersectsTableIdOverlay(
-                widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), suggestionCount);
+        widget.setVisible(!open || !intersectsTableIdOverlay(
+                widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), suggestionCount));
     }
 
     @Override
@@ -366,9 +366,9 @@ final class LootTableEditorScreen extends StyledScreen {
                  .bounds(previewX, PANEL_Y + 112, showReset ? half : rightW() - 8, 18).build();
         previewButton.active = canPreview(draft.id);
         addRenderableWidget(previewButton);
-        addRenderableOnly((ctx, mouseX, mouseY, delta) -> {
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (ctx, mouseX, mouseY, delta) -> {
             ctx.nextStratum();
-            if (previewButton.visible) CustomLootTableSprites.draw(ctx, CustomLootTableSprites.EYE,
+            if (previewButton.isVisible()) CustomLootTableSprites.draw(ctx, CustomLootTableSprites.EYE,
                     previewX + 3, PANEL_Y + 113, 16, 16);
         });
 
@@ -405,9 +405,9 @@ final class LootTableEditorScreen extends StyledScreen {
                              .bounds(rightX() + 8 + halfEntryButton, y + 20, halfEntryButton, 18).build();
                     addRenderableWidget(mapGenerationButton);
                     int mapButtonX = rightX() + 8 + halfEntryButton;
-                    addRenderableOnly((context, mouseX, mouseY, delta) -> {
+                    fr.zazac1.customloottables.client.ScreenDecorations.add(this, (context, mouseX, mouseY, delta) -> {
                         context.nextStratum();
-                        if (mapGenerationButton != null && mapGenerationButton.visible) {
+                        if (mapGenerationButton != null && mapGenerationButton.isVisible()) {
                             context.item(ClientLootStacks.stack(net.minecraft.world.item.Items.FILLED_MAP),
                                     mapButtonX + 2, y + 21);
                         }
@@ -435,7 +435,7 @@ final class LootTableEditorScreen extends StyledScreen {
         addRenderableWidget(Button.builder(Component.translatable("customloottables.button.save"),
                 button -> save()).tooltip(Tooltip.create(Component.translatable("customloottables.tooltip.editor.save")))
                  .bounds(width / 2 + 4, bottom(), 98, 18).build());
-        addRenderableOnly((ctx, mouseX, mouseY, delta) -> {
+        fr.zazac1.customloottables.client.ScreenDecorations.add(this, (ctx, mouseX, mouseY, delta) -> {
             ctx.nextStratum();
             CustomLootTableSprites.draw(ctx, CustomLootTableSprites.REJECT,
                     width / 2 - 98, bottom(), 18, 18);
@@ -814,8 +814,11 @@ final class LootTableEditorScreen extends StyledScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractBackground(context, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractBackground(context);
         panel(context, leftX(), PANEL_Y, leftW(), panelH());
         panel(context, rightX(), PANEL_Y, rightW(), panelH());
         if (selectedEntry >= 0 && selectedEntry < activeEntries().size()) {
@@ -833,11 +836,14 @@ final class LootTableEditorScreen extends StyledScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.deltaTracker().getGameTimeDeltaPartialTick(false);
         boolean tableIdOverlayOpen = tableIdListOpen();
         int tableIdSuggestionCount = tableIdOverlayOpen ? currentTableIdSuggestions().size() : 0;
         updateTableIdOverlayWidgets(tableIdOverlayOpen, tableIdSuggestionCount);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
         LootTargetBadge.draw(context, minecraft, configScreen, configScreen.targetCompactBadgeLabel());
         context .centeredText(font, title, width / 2, 10, ScreenStyle.TEXT);
 
